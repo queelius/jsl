@@ -6,7 +6,7 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 
 JSL (JSON Serializable Language) is a network-native functional programming language where all programs and data are representable as standard JSON. It's a Lisp-like language designed for distributed computing with serializable closures and capability-based security.
 
-**Current Version:** 0.3.0
+**Current Version:** 0.4.0
 
 ## Known Critical Issues
 
