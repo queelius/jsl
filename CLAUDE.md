@@ -6,6 +6,15 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 
 JSL (JSON Serializable Language) is a network-native functional programming language where all programs and data are representable as standard JSON. It's a Lisp-like language designed for distributed computing with serializable closures and capability-based security.
 
+**Current Version:** 0.3.0
+
+## Known Critical Issues
+
+- **CRITICAL**: Deeply nested environment serialization/deserialization may fail intermittently
+  - `test_deeply_nested_environments` in `tests/test_cycle_serialization.py` can fail
+  - Closures may not properly preserve captured environments through serialization
+  - See TODO.md for tracking
+
 ## Development Commands
 
 ### Setup and Environment
@@ -49,20 +58,42 @@ runner = JSLRunner(config={"max_steps": 1000})
 ## Architecture Overview
 
 ### Core Module Structure
-- `jsl/core.py` - Core interpreter (Env, Closure, Evaluator, HostDispatcher)
-- `jsl/prelude.py` - Built-in functions (arithmetic, logic, collections)
-- `jsl/runner.py` - High-level execution API
-- `jsl/serialization.py` - JSON serialization/deserialization
-- `jsl/fluent.py` - Fluent API for building JSL expressions
+
+**Evaluation Engines:**
+- `jsl/core.py` - Recursive evaluator (Env, Closure, Evaluator) - reference implementation
+- `jsl/stack_evaluator.py` - Stack-based evaluator for resumable execution
+- `jsl/compiler.py` - Compiler from S-expressions to JPN (JSL Postfix Notation)
+- `jsl/stack_special_forms.py` - Special form handling for stack evaluator
+
+**Language & Runtime:**
+- `jsl/prelude.py` - Built-in functions (arithmetic, logic, collections, query operations)
+- `jsl/runner.py` - High-level execution API (JSLRunner class)
+- `jsl/serialization.py` - Content-addressable JSON serialization/deserialization
+- `jsl/resources.py` - Gas metering and resource management
+
+**APIs & Interfaces:**
+- `jsl/fluent.py` - Fluent API for building JSL expressions (E, V classes)
+- `jsl/sexp.py` - Lisp-style syntax parser
 - `jsl/cli.py` - Command-line interface and REPL
+- `jsl/eval_modes.py` - Evaluation mode configuration
 
 ### JSL Language Syntax
 
-JSL code is JSON arrays where the first element is the operator:
+JSL supports two syntactic representations that compile to the same internal format:
+
+**JSON Array Syntax (network-native):**
 - Function call: `["+", 1, 2, 3]`
 - Lambda: `["lambda", ["x", "y"], ["+", "x", "y"]]`
 - Let binding: `["let", ["x", 5], ["*", "x", 2]]`
 - Conditional: `["if", ["=", "x", 0], "zero", "non-zero"]`
+
+**Lisp-Style Syntax (human-friendly):**
+- Function call: `(+ 1 2 3)`
+- Lambda: `(lambda (x y) (+ x y))`
+- Let binding: `(let (x 5) (* x 2))`
+- Conditional: `(if (= x 0) "zero" "non-zero")`
+
+Both syntaxes are fully interchangeable. The `jsl.sexp` module handles parsing Lisp-style syntax.
 
 ### Special Forms
 These forms have special evaluation rules and are handled directly by the evaluator:
@@ -147,40 +178,120 @@ All side effects go through the host dispatcher:
 ["host", "@print", "@Hello World"]
 ```
 
+### Dual Evaluator Architecture
+
+JSL provides two complementary evaluation strategies:
+
+**1. Recursive Evaluator (jsl/core.py):**
+- Traditional tree-walking interpreter
+- Direct AST evaluation
+- Reference implementation for language semantics
+- Uses `Closure` objects with `Env` chains
+- Best for: Development, debugging, simple execution
+
+**2. Stack-Based Evaluator (jsl/stack_evaluator.py):**
+- Compiles S-expressions to JPN (JSL Postfix Notation) bytecode
+- Stack machine execution model
+- Resumable computation (pause/resume across machines)
+- Natural step/gas metering
+- Dict-based closure representation for JSON serialization
+- Best for: Distributed computing, resource-limited execution, long-running tasks
+
+**JPN (JSL Postfix Notation):**
+- Flat array of instructions in postfix order
+- Example: `["+", 2, 3]` → `[2, 3, "+"]`
+- Example: `["*", 2, ["+", 1, 2]]` → `[2, 1, 2, "+", "*"]`
+- Still JSON (network-transmittable)
+- Enables linear execution without tree traversal
+- See `jsl/compiler.py` for compilation logic
+
+**Both evaluators:**
+- Produce identical results for all JSL programs
+- Share the same prelude and special forms
+- Pass the same test suite (see `tests/test_unified_evaluators.py`)
+
 ### Key Classes and Patterns
 
-1. **Evaluator.eval()** - Main evaluation entry point, handles all JSL forms
-2. **Env** - Immutable environment with lexical scoping via `extend()` and `lookup()`
-3. **Closure** - Serializable function objects with captured environments
-4. **HostDispatcher** - Manages capability-based host interactions
+1. **Evaluator.eval()** - Main evaluation entry point for recursive evaluator
+2. **StackEvaluator.eval()** - Stack-based evaluation with resumption support
+3. **Env** - Immutable environment with lexical scoping via `extend()` and `lookup()`
+4. **Closure** - Serializable function objects with captured environments
+5. **HostDispatcher** - Manages capability-based host interactions
+6. **ResourceBudget** - Tracks gas consumption and enforces limits
+7. **JSLRunner** - High-level API that abstracts evaluator choice
 
 ### Testing Approach
 
 Tests are organized by module:
-- `tests/test_core.py` - Core interpreter tests
-- `tests/test_serialization.py` - Serialization/deserialization tests
-- `tests/test_fluent.py` - Fluent API tests
-- `tests/test_runner.py` - Runner module tests
-- `tests/test_cli.py` - CLI tests
 
-Use pytest fixtures and parametrized tests extensively. When adding new features, ensure tests cover both positive cases and error conditions.
+**Core Functionality:**
+- `tests/test_core.py` - Recursive evaluator tests
+- `tests/test_stack_evaluator.py` - Stack evaluator tests
+- `tests/test_unified_evaluators.py` - Unified tests ensuring both evaluators produce identical results
+- `tests/test_both_evaluators.py` - Additional cross-evaluator validation
+
+**Serialization:**
+- `tests/test_serialization.py` - General serialization/deserialization
+- `tests/test_stack_serialization.py` - Stack state serialization
+- `tests/test_cycle_serialization.py` - Circular reference handling (contains known failing test)
+
+**Language Features:**
+- `tests/test_where_transform.py` - Query and transform operations
+- `tests/test_path_navigation.py` - Deep object path access
+- `tests/test_regex.py` - String pattern matching
+- `tests/test_group_by.py` - Collection grouping
+- `tests/test_objects.py` - Object/dict operations
+
+**APIs & Tooling:**
+- `tests/test_fluent.py` - Fluent API tests
+- `tests/test_runner.py` - JSLRunner module tests
+- `tests/test_compiler_roundtrip.py` - S-expression ↔ JPN conversion
+- `tests/test_public_api.py` - Public API surface tests
+
+**Important Testing Patterns:**
+- Use pytest fixtures and parametrized tests extensively
+- All new features must pass tests in BOTH evaluators
+- Test both positive cases and error conditions
+- Serialization tests should verify round-trip integrity
+- Use `make test-file TEST_FILE=tests/test_foo.py::TestClass::test_method` for rapid iteration
 
 ### Common Development Tasks
 
-When implementing new built-in functions:
-1. Add to `jsl/prelude.py` in the appropriate section
-2. Add corresponding tests to `tests/test_core.py`
-3. Update documentation if user-facing
+**When implementing new built-in functions:**
+1. Add to `jsl/prelude.py` in the appropriate section (arithmetic, collections, strings, etc.)
+2. Add corresponding tests to relevant test file
+3. Test in BOTH evaluators (recursive and stack-based)
+4. Ensure function works with serialization/deserialization
+5. Update documentation in docstrings
 
-When modifying the evaluator:
+**When modifying the recursive evaluator:**
 1. Core evaluation logic is in `jsl/core.py:Evaluator.eval()`
-2. Special forms (if, let, lambda, etc.) are handled as separate cases
+2. Special forms (if, let, lambda, etc.) are handled as separate cases in the main `eval()` method
 3. Ensure serialization still works after changes
+4. Run both `test_core.py` and `test_unified_evaluators.py`
+
+**When modifying the stack evaluator:**
+1. Stack evaluation logic is in `jsl/stack_evaluator.py:StackEvaluator.eval()`
+2. Special forms are in `jsl/stack_special_forms.py:SpecialFormEvaluator`
+3. Update compiler in `jsl/compiler.py` if changing how forms compile to JPN
+4. Test resumption/serialization of stack state
+5. Run both `test_stack_evaluator.py` and `test_unified_evaluators.py`
+
+**When adding new special forms:**
+1. Add to recursive evaluator's `Evaluator.eval()` in `jsl/core.py`
+2. Add to stack evaluator's `SpecialFormEvaluator` in `jsl/stack_special_forms.py`
+3. Update `detect_special_form()` in `jsl/stack_special_forms.py`
+4. Add tests to verify both evaluators handle it identically
+5. Document the new form's evaluation semantics
 
 ### Important Notes
 
+- **The recursive evaluator is the reference implementation** - when in doubt, its behavior is canonical
 - The language is purely functional at its core - all mutation happens through the host
-- Closures only serialize user-defined bindings, not prelude functions
+- **Closures only serialize user-defined bindings**, not prelude functions (prelude is reconstructed on deserialization)
 - The JSON representation must remain valid for network transmission
-- Effect reification means side effects are data, not executed directly
+- Effect reification means side effects are data, not executed directly (see JHIP protocol)
+- **Both evaluators must produce identical results** for all JSL programs
+- Stack evaluator uses dict-based closures for JSON serialization; recursive uses `Closure` objects
 - Use `make test-file` for rapid iteration on specific tests during development
+- See TODO.md for current priorities and known issues
