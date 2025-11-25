@@ -84,13 +84,13 @@ JSL supports two syntactic representations that compile to the same internal for
 **JSON Array Syntax (network-native):**
 - Function call: `["+", 1, 2, 3]`
 - Lambda: `["lambda", ["x", "y"], ["+", "x", "y"]]`
-- Let binding: `["let", ["x", 5], ["*", "x", 2]]`
+- Let binding: `["let", [["x", 5]], ["*", "x", 2]]`
 - Conditional: `["if", ["=", "x", 0], "zero", "non-zero"]`
 
 **Lisp-Style Syntax (human-friendly):**
 - Function call: `(+ 1 2 3)`
 - Lambda: `(lambda (x y) (+ x y))`
-- Let binding: `(let (x 5) (* x 2))`
+- Let binding: `(let ((x 5)) (* x 2))`
 - Conditional: `(if (= x 0) "zero" "non-zero")`
 
 Both syntaxes are fully interchangeable. The `jsl.sexp` module handles parsing Lisp-style syntax.
@@ -214,7 +214,7 @@ JSL provides two complementary evaluation strategies:
 
 1. **Evaluator.eval()** - Main evaluation entry point for recursive evaluator
 2. **StackEvaluator.eval()** - Stack-based evaluation with resumption support
-3. **Env** - Immutable environment with lexical scoping via `extend()` and `lookup()`
+3. **Env** - Immutable environment with lexical scoping via `extend()` and `get()`
 4. **Closure** - Serializable function objects with captured environments
 5. **HostDispatcher** - Manages capability-based host interactions
 6. **ResourceBudget** - Tracks gas consumption and enforces limits
