@@ -106,49 +106,48 @@ class ContentAddressableSerializer:
     def _get_env_hash(self, env: Env) -> str:
         """
         Compute content hash for an environment.
-        
+
         This needs to handle cycles carefully - an environment might
         contain bindings that reference back to itself.
         """
         env_id = id(env)
-        
+
         # Check if we're already computing this env's hash (cycle detection)
         if env_id in self.computing:
             # Return a deterministic placeholder for this cycle
-            return f"cycle_{env_id:016x}"[:16]
-            
+            # Use full hex id to ensure uniqueness across different envs
+            return f"cycle_{env_id:x}"
+
         self.computing.add(env_id)
-        
+
         try:
-            # Collect bindings from this env and its parents
+            # Hash only THIS level's bindings (preserving parent chain structure)
             bindings = {}
-            current = env
-            visited = set()
-            
-            while current is not None:
-                curr_id = id(current)
-                if curr_id in visited:
-                    break
-                visited.add(curr_id)
-                
-                # Add bindings from this level (don't override child bindings)
-                for name, value in current.bindings.items():
-                    if name not in bindings:
-                        # Skip built-in functions, but include Closures
-                        if not callable(value) or isinstance(value, Closure):
-                            bindings[name] = self._hash_value(value)
-                
-                current = current.parent
-            
-            # Create content for hashing
+            for name, value in env.bindings.items():
+                # Skip built-in functions, but include Closures
+                if not callable(value) or isinstance(value, Closure):
+                    bindings[name] = self._hash_value(value)
+
+            # Create content for hashing, including parent hash if exists
             content = {
                 "type": "env",
                 "bindings": bindings
             }
-            
+
+            # Include parent hash if parent exists and is not prelude
+            if env.parent is not None:
+                is_prelude = getattr(env.parent, '_is_prelude', False)
+                if not is_prelude:
+                    has_user_bindings = any(
+                        not callable(v) or isinstance(v, Closure)
+                        for v in env.parent.bindings.values()
+                    )
+                    if has_user_bindings:
+                        content["parent_hash"] = self._get_env_hash(env.parent)
+
             content_str = json.dumps(content, sort_keys=True)
             return hashlib.sha256(content_str.encode()).hexdigest()[:16]
-            
+
         finally:
             self.computing.discard(env_id)
     
@@ -181,9 +180,9 @@ class ContentAddressableSerializer:
         }
     
     def _serialize_env(self, env: Env) -> Dict:
-        """Serialize an environment's content."""
+        """Serialize an environment's content, preserving parent chain structure."""
         env_id = id(env)
-        
+
         # If we're already serializing this env, return a marker
         if env_id in self.computing:
             return {
@@ -191,33 +190,36 @@ class ContentAddressableSerializer:
                 "__cycle__": True,
                 "id": env_id
             }
-        
+
         self.computing.add(env_id)
-        
+
         try:
-            # Collect user-defined bindings
+            # Only serialize THIS level's bindings (not parent chain)
             bindings = {}
-            current = env
-            visited = set()
-            
-            while current is not None:
-                curr_id = id(current)
-                if curr_id in visited:
-                    break
-                visited.add(curr_id)
-                
-                for name, value in current.bindings.items():
-                    if name not in bindings:
-                        # Skip built-in functions but include Closures
-                        if not callable(value) or isinstance(value, Closure):
-                            bindings[name] = self._process_value(value)
-                
-                current = current.parent
-            
-            return {
+            for name, value in env.bindings.items():
+                # Skip built-in functions but include Closures
+                if not callable(value) or isinstance(value, Closure):
+                    bindings[name] = self._process_value(value)
+
+            result = {
                 "__type__": "env",
                 "bindings": bindings
             }
+
+            # Serialize parent reference if it exists and is not the prelude
+            if env.parent is not None:
+                # Check if parent is prelude (has _is_prelude marker or no user bindings)
+                is_prelude = getattr(env.parent, '_is_prelude', False)
+                if not is_prelude:
+                    # Check if parent has any user-defined bindings
+                    has_user_bindings = any(
+                        not callable(v) or isinstance(v, Closure)
+                        for v in env.parent.bindings.values()
+                    )
+                    if has_user_bindings:
+                        result["parent"] = self._process_value(env.parent)
+
+            return result
         finally:
             self.computing.discard(env_id)
 
@@ -226,26 +228,85 @@ class ContentAddressableDeserializer:
     """
     Deserializer that reconstructs objects from content-addressable format.
     """
-    
+
     def __init__(self, prelude_env: Optional[Env] = None):
         self.prelude_env = prelude_env
         # Maps hash -> reconstructed object
         self.reconstructed = {}
         # Objects table from serialized data
         self.objects = {}
+        # Track closures that need their env updated after cycle resolution
+        self._pending_env_updates = []  # List of (closure, cycle_hash) tuples
+        # Map cycle hashes to actual env hashes for resolution
+        self._cycle_to_env_hash = {}  # cycle_hash -> actual_env_hash
         
     def deserialize(self, json_str: str) -> Any:
         """Deserialize a JSON string to JSL value."""
         data = json.loads(json_str)
-        
+
         # Check if this is CAS format
         if isinstance(data, dict) and "__cas_version__" in data:
             self.objects = data["objects"]
             root = data["root"]
-            return self._reconstruct_value(root)
+
+            # Pre-scan to build cycle hash -> actual env hash mapping
+            self._build_cycle_mappings()
+
+            result = self._reconstruct_value(root)
+
+            # Resolve any pending environment updates for closures involved in cycles
+            for closure, cycle_hash in self._pending_env_updates:
+                # Look up the actual env hash from the cycle mapping
+                actual_hash = self._cycle_to_env_hash.get(cycle_hash)
+                if actual_hash and actual_hash in self.reconstructed:
+                    closure.env = self.reconstructed[actual_hash]
+
+            return result
         else:
             # Direct value (no complex objects)
             return self._reconstruct_value(data)
+
+    def _build_cycle_mappings(self):
+        """Build mappings from cycle hashes to actual env hashes.
+
+        Cycle entries in the objects table have an 'id' field with the original
+        object id. We match this to find which actual env the cycle refers to.
+        """
+        # Find all cycle entries and their original ids
+        cycle_ids = {}  # original_id -> cycle_hash
+        for obj_hash, obj_data in self.objects.items():
+            if obj_hash.startswith("cycle_") and obj_data.get("__cycle__"):
+                original_id = obj_data.get("id")
+                if original_id:
+                    cycle_ids[original_id] = obj_hash
+
+        # Now find which actual env each cycle refers to
+        # The root object is the one being serialized when the cycle was detected
+        # We need to trace back from the root to find which env contains which closures
+
+        # For now, use a simpler heuristic: the cycle refers to an env that contains
+        # the closure that references it. We'll map cycle hashes to the root env
+        # since that's the most common case (closure defined in the same env it lives in)
+
+        root_ref = None
+        if isinstance(self.objects, dict):
+            # Find the root reference - closures in this env might reference it via cycle
+            for obj_hash, obj_data in self.objects.items():
+                if not obj_hash.startswith("cycle_") and obj_data.get("__type__") == "env":
+                    # Check if any closure in this env references a cycle
+                    bindings = obj_data.get("bindings", {})
+                    for name, value in bindings.items():
+                        if isinstance(value, dict) and "__ref__" in value:
+                            closure_hash = value["__ref__"]
+                            if closure_hash in self.objects:
+                                closure_data = self.objects[closure_hash]
+                                if closure_data.get("__type__") == "closure":
+                                    env_ref = closure_data.get("env", {})
+                                    if isinstance(env_ref, dict) and "__ref__" in env_ref:
+                                        ref = env_ref["__ref__"]
+                                        if ref.startswith("cycle_"):
+                                            # This env contains a closure that cycles back to it
+                                            self._cycle_to_env_hash[ref] = obj_hash
     
     def _reconstruct_value(self, data: Any) -> Any:
         """Reconstruct a value from its serialized form."""
@@ -323,11 +384,11 @@ class ContentAddressableDeserializer:
             raise KeyError("Closure missing 'params' field")
         if "body" not in data:
             raise KeyError("Closure missing 'body' field")
-            
+
         params = data["params"]
         body = data["body"]
         env_data = data.get("env")
-        
+
         # Validate types
         if not isinstance(params, list):
             raise TypeError(f"Closure params must be a list, got {type(params).__name__}")
@@ -335,9 +396,25 @@ class ContentAddressableDeserializer:
         # But for closures, body should be a list representing the function body
         if not isinstance(body, list):
             raise TypeError(f"Closure body must be a list (JSL expression), got {type(body).__name__}")
-        
+
+        # Check if env_data is a cycle reference - if so, we need to defer the env assignment
+        pending_env_hash = None
+        if env_data and isinstance(env_data, dict) and "__ref__" in env_data:
+            ref_hash = env_data["__ref__"]
+            if ref_hash.startswith("cycle_"):
+                # This closure's env is part of a cycle - use prelude temporarily
+                # and schedule an update after all objects are reconstructed
+                pending_env_hash = ref_hash
+
         # Reconstruct the environment
-        if env_data:
+        if pending_env_hash:
+            # Temporarily use prelude, will be fixed up later
+            if self.prelude_env:
+                env = self.prelude_env
+            else:
+                from .prelude import make_prelude
+                env = make_prelude()
+        elif env_data:
             env = self._reconstruct_value(env_data)
         else:
             # Closures always need an environment - use prelude as fallback
@@ -346,11 +423,17 @@ class ContentAddressableDeserializer:
             else:
                 from .prelude import make_prelude
                 env = make_prelude()
-        
-        return Closure(params, body, env)
+
+        closure = Closure(params, body, env)
+
+        # If this closure's env was a cycle reference, schedule a fixup
+        if pending_env_hash:
+            self._pending_env_updates.append((closure, pending_env_hash))
+
+        return closure
     
     def _reconstruct_env(self, data: Dict, obj_hash: str) -> Env:
-        """Reconstruct an environment."""
+        """Reconstruct an environment, preserving parent chain structure."""
         # Check if this is a cycle marker
         if data.get("__cycle__"):
             # This is a cycle - check if we're already reconstructing this env
@@ -366,33 +449,36 @@ class ContentAddressableDeserializer:
             else:
                 from .prelude import make_prelude
                 return make_prelude()
-        
+
         # Validate required fields
         if "bindings" not in data:
             raise KeyError("Environment missing 'bindings' field")
-            
+
         bindings_data = data["bindings"]
-        
+
         # Validate type
         if not isinstance(bindings_data, dict):
             raise TypeError(f"Environment bindings must be a dict, got {type(bindings_data).__name__}")
-        
-        # Create the Env object immediately and cache it (to handle cycles)
-        # Start with prelude as base if available
-        if self.prelude_env:
-            env = self.prelude_env.extend({})  # Empty extension for now
-        else:
-            env = Env({})  # Empty bindings for now
+
+        # Reconstruct parent first if it exists
+        parent_env = None
+        if "parent" in data:
+            parent_env = self._reconstruct_value(data["parent"])
+        elif self.prelude_env:
+            parent_env = self.prelude_env
+
+        # Create the Env object with proper parent chain
+        env = Env({}, parent=parent_env)
         self.reconstructed[obj_hash] = env
-        
+
         # Reconstruct bindings and update the env
         bindings = {}
         for name, value_data in bindings_data.items():
             bindings[name] = self._reconstruct_value(value_data)
-        
+
         # Update the env's bindings directly
         env.bindings.update(bindings)
-        
+
         return env
 
 

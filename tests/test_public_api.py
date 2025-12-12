@@ -117,9 +117,9 @@ class TestPublicAPI(unittest.TestCase):
     def test_version_info(self):
         """Test that version information is available."""
         from jsl import __version__, __author__, __license__
-        
+
         self.assertIsInstance(__version__, str)
-        self.assertEqual(__version__, "0.2.0")
+        self.assertEqual(__version__, "0.4.0")
         self.assertEqual(__author__, "Alex Towell")
         self.assertEqual(__license__, "MIT")
 

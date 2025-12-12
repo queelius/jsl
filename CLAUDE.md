@@ -8,12 +8,12 @@ JSL (JSON Serializable Language) is a network-native functional programming lang
 
 **Current Version:** 0.4.0
 
-## Known Critical Issues
+## Recent Fixes (v0.4.0)
 
-- **CRITICAL**: Deeply nested environment serialization/deserialization may fail intermittently
-  - `test_deeply_nested_environments` in `tests/test_cycle_serialization.py` can fail
-  - Closures may not properly preserve captured environments through serialization
-  - See TODO.md for tracking
+- **Fixed**: Deeply nested environment serialization now works correctly
+  - Fixed cycle hash collision bug that caused different envs to share same cycle reference
+  - Parent chain structure is now properly preserved through serialization/deserialization
+  - All 643 tests passing with 71% coverage
 
 ## Development Commands
 

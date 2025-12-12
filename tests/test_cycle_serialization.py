@@ -168,16 +168,12 @@ def test_mutual_recursion():
     print("✓ Mutual recursion test passed")
 
 
-@pytest.mark.xfail(reason="CRITICAL BUG: Deeply nested environment serialization is flaky. "
-                           "Environment flattening during serialization loses nested structure. "
-                           "See TODO.md for details. Needs investigation of ContentAddressableSerializer._serialize_env()")
 def test_deeply_nested_environments():
     """Test serialization of deeply nested environment chains.
 
-    KNOWN ISSUE: This test fails intermittently due to a fundamental issue with how
-    nested environments are serialized. The serializer flattens all parent bindings
-    into a single dict, which can cause closures to lose their proper environment chain
-    during deserialization.
+    This tests that nested environment parent chains are preserved through
+    serialization and deserialization. Each closure should retain access to
+    only the variables that were visible in its original environment scope.
     """
     # Create base environment
     prelude = make_prelude()
