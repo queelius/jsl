@@ -254,6 +254,10 @@ class SpecialFormEvaluator:
             return self.eval_host(args, env)
         elif form == "where":
             return self.eval_where(args, env)
+        elif form == "find-first":
+            return self.eval_find_first(args, env)
+        elif form == "count-where":
+            return self.eval_count_where(args, env)
         elif form == "transform":
             return self.eval_transform(args, env)
         else:
@@ -470,7 +474,108 @@ class SpecialFormEvaluator:
                 pass
         
         return result
-    
+
+    def eval_find_first(self, args: List[Any], env: Env) -> Any:
+        """
+        Evaluate 'find-first' special form: find first matching item.
+
+        Args:
+            args: [collection, condition]
+            env: Current environment
+
+        Returns:
+            First matching item or None
+        """
+        if len(args) != 2:
+            raise ValueError("find-first requires exactly 2 arguments: collection and condition")
+
+        # Import here to avoid circular dependency
+        from .compiler import compile_to_postfix
+
+        # Evaluate the collection
+        collection_jpn = compile_to_postfix(args[0])
+        collection = self.evaluator.eval(collection_jpn, env=env)
+
+        # The condition expression
+        condition_expr = args[1]
+
+        # Handle both list and dict collections
+        if isinstance(collection, dict):
+            items = list(collection.values())
+        elif isinstance(collection, list):
+            items = collection
+        else:
+            raise TypeError(f"find-first requires a list or dict, got {type(collection).__name__}")
+
+        # Find first matching item
+        for item in items:
+            # Extend environment with item's fields
+            if isinstance(item, dict):
+                extended_env = env.extend({**item, '$': item})
+            else:
+                extended_env = env.extend({'$': item})
+
+            # Compile and evaluate condition in extended environment
+            condition_jpn = compile_to_postfix(condition_expr)
+            try:
+                if self.evaluator.eval(condition_jpn, env=extended_env):
+                    return item
+            except:
+                pass
+
+        return None
+
+    def eval_count_where(self, args: List[Any], env: Env) -> Any:
+        """
+        Evaluate 'count-where' special form: count matching items.
+
+        Args:
+            args: [collection, condition]
+            env: Current environment
+
+        Returns:
+            Count of matching items
+        """
+        if len(args) != 2:
+            raise ValueError("count-where requires exactly 2 arguments: collection and condition")
+
+        # Import here to avoid circular dependency
+        from .compiler import compile_to_postfix
+
+        # Evaluate the collection
+        collection_jpn = compile_to_postfix(args[0])
+        collection = self.evaluator.eval(collection_jpn, env=env)
+
+        # The condition expression
+        condition_expr = args[1]
+
+        # Handle both list and dict collections
+        if isinstance(collection, dict):
+            items = list(collection.values())
+        elif isinstance(collection, list):
+            items = collection
+        else:
+            raise TypeError(f"count-where requires a list or dict, got {type(collection).__name__}")
+
+        # Count matching items
+        count = 0
+        for item in items:
+            # Extend environment with item's fields
+            if isinstance(item, dict):
+                extended_env = env.extend({**item, '$': item})
+            else:
+                extended_env = env.extend({'$': item})
+
+            # Compile and evaluate condition in extended environment
+            condition_jpn = compile_to_postfix(condition_expr)
+            try:
+                if self.evaluator.eval(condition_jpn, env=extended_env):
+                    count += 1
+            except:
+                pass
+
+        return count
+
     def eval_transform(self, args: List[Any], env: Env) -> Any:
         """
         Evaluate 'transform' special form: apply transformations to data.
@@ -642,7 +747,7 @@ def detect_special_form(expr: Any) -> bool:
     
     op = expr[0]
     # Only detect special form if operator is a string
-    return isinstance(op, str) and op in {"if", "let", "lambda", "def", "do", "quote", "@", "try", "host", "where", "transform"}
+    return isinstance(op, str) and op in {"if", "let", "lambda", "def", "do", "quote", "@", "try", "host", "where", "find-first", "count-where", "transform"}
 
 
 def hybrid_compile(expr: Any) -> List[Any]:

@@ -18,15 +18,15 @@ Based on dotsuite patterns, JSL needs better JSON manipulation:
 - [x] Implement `set-path` for deep path modification ✅ Already implemented
 - [x] Implement `has-path` to check if deep path exists ✅ Already implemented
 - [x] Add safe navigation operators (`get-safe`, `get-default`) ✅ Already implemented
-- [ ] Support array indexing in paths (e.g., `items[0].price`)
-- [ ] Support wildcard paths (e.g., `users.*.email`)
+- [x] Support array indexing in paths (e.g., `items[0].price`) ✅ Already implemented
+- [x] Support wildcard paths (e.g., `users.*.email`) ✅ Fixed in v0.4.0
 
 ### Query-Based Operations
 - [x] Implement `where` operator for declarative filtering ✅ Special form
 - [x] Add query expression evaluation (=, !=, >, <, contains, matches) ✅ Already implemented
 - [x] Support compound queries with and/or/not ✅ Already implemented
-- [ ] Add `find-first` to get first matching element
-- [ ] Add `count-where` to count matching elements
+- [x] Add `find-first` to get first matching element ✅ Added in v0.4.0
+- [x] Add `count-where` to count matching elements ✅ Added in v0.4.0
 
 ### Object Transformation
 - [x] Implement `transform` operator for pipeline transformations ✅ Special form
@@ -41,7 +41,7 @@ Based on dotsuite patterns, JSL needs better JSON manipulation:
 - [x] Implement `index-by` for converting to keyed objects ✅ Already implemented
 - [x] Implement `pluck` for extracting single field from collection ✅ Already implemented
 - [x] Implement `unique` for getting unique values ✅ Already implemented
-- [ ] Implement `flatten` for flattening nested arrays
+- [x] Implement `flatten` for flattening nested arrays ✅ Added in v0.4.0
 - [x] Implement `zip` for combining arrays ✅ Already implemented
 
 ## Architecture Improvements
@@ -183,11 +183,10 @@ Based on dotsuite patterns, JSL needs better JSON manipulation:
 ## Current Priorities
 
 1. ~~**Fix remaining test**~~ ✅ All 643 tests passing
-2. ~~**JSON manipulation features**~~ ✅ Most features implemented (where, transform, etc.)
+2. ~~**JSON manipulation features**~~ ✅ All core features implemented
 3. **Documentation** - Improve onboarding and adoption
 4. **Performance** - Ensure scalability
 5. **Tooling** - Better developer experience (LSP, syntax highlighting)
-6. **Remaining features** - flatten, find-first, count-where, array indexing in paths
 
 ## Notes
 

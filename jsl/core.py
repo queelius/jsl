@@ -461,6 +461,10 @@ class Evaluator:
             return self._eval_try(lst, env)
         elif operator == "where":
             return self._eval_where(lst, env)
+        elif operator == "find-first":
+            return self._eval_find_first(lst, env)
+        elif operator == "count-where":
+            return self._eval_count_where(lst, env)
         elif operator == "transform":
             return self._eval_transform(lst, env)
         elif operator == "host":
@@ -621,7 +625,88 @@ class Evaluator:
                 pass
         
         return result
-    
+
+    def _eval_find_first(self, lst: List, env: Env) -> JSLValue:
+        """
+        Evaluate find-first form: ["find-first", collection, condition]
+
+        Returns the first item in collection that matches condition, or None.
+        The condition is evaluated with item's fields bound in the environment.
+        """
+        if len(lst) != 3:
+            raise ValueError("find-first requires exactly 2 arguments: collection and condition")
+
+        # Evaluate the collection
+        collection = self.eval(lst[1], env)
+        condition_expr = lst[2]
+
+        # Handle both list and dict collections
+        if isinstance(collection, dict):
+            items = list(collection.values())
+        elif isinstance(collection, list):
+            items = collection
+        else:
+            raise TypeError(f"find-first requires a list or dict, got {type(collection).__name__}")
+
+        # Find first matching item
+        for item in items:
+            # Extend environment with item's fields (if it's a dict)
+            if isinstance(item, dict):
+                extended_env = env.extend({**item, '$': item})
+            else:
+                extended_env = env.extend({'$': item})
+
+            # Evaluate condition in extended environment
+            try:
+                if self.eval(condition_expr, extended_env):
+                    return item
+            except:
+                # If condition evaluation fails, skip the item
+                pass
+
+        return None
+
+    def _eval_count_where(self, lst: List, env: Env) -> JSLValue:
+        """
+        Evaluate count-where form: ["count-where", collection, condition]
+
+        Returns the count of items in collection that match condition.
+        The condition is evaluated with item's fields bound in the environment.
+        """
+        if len(lst) != 3:
+            raise ValueError("count-where requires exactly 2 arguments: collection and condition")
+
+        # Evaluate the collection
+        collection = self.eval(lst[1], env)
+        condition_expr = lst[2]
+
+        # Handle both list and dict collections
+        if isinstance(collection, dict):
+            items = list(collection.values())
+        elif isinstance(collection, list):
+            items = collection
+        else:
+            raise TypeError(f"count-where requires a list or dict, got {type(collection).__name__}")
+
+        # Count matching items
+        count = 0
+        for item in items:
+            # Extend environment with item's fields (if it's a dict)
+            if isinstance(item, dict):
+                extended_env = env.extend({**item, '$': item})
+            else:
+                extended_env = env.extend({'$': item})
+
+            # Evaluate condition in extended environment
+            try:
+                if self.eval(condition_expr, extended_env):
+                    count += 1
+            except:
+                # If condition evaluation fails, skip the item
+                pass
+
+        return count
+
     def _eval_transform(self, lst: List, env: Env) -> JSLValue:
         """
         Evaluate transform form: ["transform", data, operation1, operation2, ...]

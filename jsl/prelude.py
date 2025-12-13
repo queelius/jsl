@@ -143,6 +143,7 @@ def make_prelude() -> Env:
         "sort": _sort,
         "group-by": _group_by,
         "unique": _unique,
+        "flatten": _flatten,
         "zip": _zip,
         "enumerate": _enumerate,
         
@@ -642,29 +643,46 @@ def _parse_path(path):
 
 def _get_path(obj, path):
     """Get value from object using deep path.
-    
+
     Args:
         obj: The object to navigate
         path: Path string like "user.address.city" or "items.0.name"
-    
+
+    Supports:
+        - Dot notation: "user.address.city"
+        - Array indices: "items[0].name" or "items.0.name"
+        - Wildcards: "users.*.email" - returns list of values from all items
+
     Returns:
         The value at the path
-    
+
     Raises:
         KeyError or IndexError if path doesn't exist
     """
     components = _parse_path(path)
+    return _get_path_components(obj, components)
+
+
+def _get_path_components(obj, components):
+    """Get value using pre-parsed path components."""
     current = obj
-    
-    for comp in components:
+
+    for i, comp in enumerate(components):
         if comp == '*':
-            # Wildcard - return all values
+            # Wildcard - apply remaining path to all items
+            remaining = components[i + 1:]
             if isinstance(current, dict):
-                return list(current.values())
+                items = list(current.values())
             elif isinstance(current, list):
-                return current
+                items = current
             else:
                 raise TypeError(f"Cannot apply wildcard to {type(current).__name__}")
+
+            # If there are remaining components, apply them to each item
+            if remaining:
+                return [_get_path_components(item, remaining) for item in items]
+            else:
+                return items
         elif isinstance(current, dict):
             if comp not in current:
                 raise KeyError(f"Key '{comp}' not found in path")
@@ -677,7 +695,7 @@ def _get_path(obj, path):
             current = current[comp]
         else:
             raise TypeError(f"Cannot navigate into {type(current).__name__}")
-    
+
     return current
 
 
@@ -861,6 +879,31 @@ def _unique(lst):
     for item in lst:
         if item not in seen:
             seen.add(item)
+            result.append(item)
+    return result
+
+
+def _flatten(lst, depth=None):
+    """Flatten nested arrays.
+
+    Args:
+        lst: List to flatten
+        depth: Maximum depth to flatten (None = fully flatten)
+
+    Returns:
+        Flattened list
+    """
+    if depth is not None and depth <= 0:
+        return lst
+
+    result = []
+    for item in lst:
+        if isinstance(item, list):
+            if depth is None:
+                result.extend(_flatten(item, None))
+            else:
+                result.extend(_flatten(item, depth - 1))
+        else:
             result.append(item)
     return result
 
