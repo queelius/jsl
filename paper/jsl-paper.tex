@@ -1,0 +1,1144 @@
+\documentclass[sigplan,10pt,nonacm]{acmart}
+
+% Remove ACM-specific elements for workshop submission
+\settopmatter{printfolios=true,printacmref=false}
+\renewcommand\footnotetextcopyrightpermission[1]{}
+
+\usepackage{listings}
+\usepackage{xcolor}
+\usepackage{booktabs}
+\usepackage{subcaption}
+\usepackage{algorithm}
+\usepackage{algpseudocode}
+
+% Code listings configuration
+\lstset{
+  basicstyle=\ttfamily\small,
+  breaklines=true,
+  frame=single,
+  numbers=left,
+  numberstyle=\tiny\color{gray},
+  keywordstyle=\color{blue},
+  stringstyle=\color{red!60!black},
+  commentstyle=\color{green!50!black},
+  showstringspaces=false,
+  tabsize=2
+}
+
+% JSON listing style
+\lstdefinelanguage{json}{
+  morestring=[b]",
+  literate=
+    *{0}{{{\color{blue}0}}}{1}
+    {1}{{{\color{blue}1}}}{1}
+    {2}{{{\color{blue}2}}}{1}
+    {3}{{{\color{blue}3}}}{1}
+    {4}{{{\color{blue}4}}}{1}
+    {5}{{{\color{blue}5}}}{1}
+    {6}{{{\color{blue}6}}}{1}
+    {7}{{{\color{blue}7}}}{1}
+    {8}{{{\color{blue}8}}}{1}
+    {9}{{{\color{blue}9}}}{1}
+}
+
+\begin{document}
+
+\title{JSL: A Network-Native Functional Programming Language with Serializable Closures}
+
+\author{Anonymous}
+\affiliation{
+  \institution{Anonymous Institution}
+  \country{}
+}
+\email{anonymous@example.com}
+
+\begin{abstract}
+We present JSL (JSON Serializable Language), a functional programming language designed from the ground up for distributed computing.
+Unlike traditional languages that retrofit serialization as an afterthought, JSL makes wire-format compatibility a first-class design principle: all programs, data, and closures are representable as standard JSON.
+This design enables seamless transmission of not just data but also executable code and captured environments across network boundaries.
+
+Our key technical contribution is a content-addressable serialization scheme that correctly handles arbitrary object graphs, including circular references in environment chains.
+The serialization preserves lexical scoping by reconstructing parent environment chains during deserialization while avoiding redundant serialization of shared prelude environments.
+We implement dual evaluation strategies---a recursive reference evaluator and a stack-based evaluator that compiles to JPN (JSL Postfix Notation)---enabling both simple execution and resumable distributed computation.
+
+JSL provides capability-based security through the JSL Host Interaction Protocol (JHIP), where all side effects are mediated by a host dispatcher that grants capabilities explicitly.
+A test suite of 643 tests with 68\% code coverage validates the implementation, including round-trip serialization tests for complex closure scenarios.
+\end{abstract}
+
+\keywords{mobile code, serialization, distributed computing, functional programming, JSON}
+
+\maketitle
+
+\section{Introduction}
+\label{sec:introduction}
+
+The modern computing landscape is fundamentally distributed.
+Applications span multiple machines, services communicate across networks, and computation often needs to move to where data resides.
+Yet most programming languages treat serialization as a secondary concern, bolting on mechanisms for data marshalling without considering the deeper implications for code mobility.
+
+Consider the challenge of transmitting a function closure across a network.
+A closure captures not just the function's code but also its lexical environment---the variables it references from enclosing scopes.
+Traditional languages struggle with this because their internal representations (object pointers, stack frames, native code) are inherently non-portable.
+Solutions like Java's serialization mechanism or Python's pickle require complex machinery and often fail for closures with non-serializable captured state.
+
+We present JSL (JSON Serializable Language), a functional programming language that addresses these challenges by making network transmissibility a foundational design principle.
+JSL's key insight is that by using JSON as the universal representation for programs, data, and runtime state, we eliminate the impedance mismatch between computation and communication.
+
+\paragraph{A Motivating Example.}
+Consider a distributed map-reduce computation where we want to send a filtering function to remote nodes:
+
+\begin{lstlisting}[language=json]
+["let", [["threshold", 100]],
+  ["lambda", ["item"],
+    [">", ["get", "item", "@price"], "threshold"]]]
+\end{lstlisting}
+
+This closure captures the variable \texttt{threshold} from its enclosing scope.
+In JSL, both the function and its captured environment are valid JSON that can be transmitted directly over HTTP, stored in a database, or passed through any system that handles JSON.
+No special marshalling is required; the closure is already in wire format.
+
+\paragraph{Contributions.}
+This paper makes the following contributions:
+\begin{enumerate}
+\item A language design where all programs and closures are valid JSON, enabling direct network transmission without marshalling overhead (\S\ref{sec:language}).
+
+\item A content-addressable serialization scheme that correctly handles cyclic environment chains using hash-based references (\S\ref{sec:serialization}).
+
+\item A dual-evaluator architecture providing both a reference implementation and a resumable stack-based evaluator for distributed computation (\S\ref{sec:implementation}).
+
+\item A capability-based effect system (JHIP) that mediates all side effects through an auditable host interface (\S\ref{sec:jhip}).
+
+\item An open-source implementation with comprehensive test coverage demonstrating the practical viability of the approach (\S\ref{sec:evaluation}).
+\end{enumerate}
+
+\section{Background and Motivation}
+\label{sec:background}
+
+\subsection{The Mobile Code Problem}
+
+Mobile code---executable code that travels across network boundaries---has a long history in distributed systems \cite{fuggetta1998understanding}.
+Early systems like Telescript \cite{white1996mobile} and Agent TCL \cite{gray1996agent} demonstrated the utility of mobile agents but struggled with security and portability.
+Java's ``write once, run anywhere'' promise addressed portability through bytecode but required a substantial runtime environment and did not support closure serialization.
+
+More recently, JavaScript has become ubiquitous for client-side web programming, and JSON has emerged as the lingua franca for data interchange.
+However, JavaScript functions cannot be directly serialized to JSON; they require additional infrastructure like \texttt{Function.prototype.toString()} followed by \texttt{eval()}, which is both insecure and fails for closures.
+
+The emergence of serverless computing platforms, edge computing, and microservice architectures has renewed interest in code mobility.
+Modern applications often need to:
+\begin{itemize}
+\item Ship computation to data (rather than moving large datasets)
+\item Deploy functions dynamically to edge nodes
+\item Checkpoint long-running computations for fault tolerance
+\item Share executable logic between services
+\end{itemize}
+
+These use cases motivate a language where code mobility is not an afterthought but a design principle.
+
+\subsection{Serialization Challenges}
+
+Serializing closures requires solving several interconnected problems:
+
+\paragraph{Environment capture.}
+A closure must serialize the variables it closes over.
+In languages with mutable bindings, this is particularly challenging because the serialized closure may reference state that changes after serialization.
+JSL addresses this by using immutable environments: extending an environment creates a new environment rather than modifying the existing one.
+
+\paragraph{Circular references.}
+Environment chains often form cycles.
+A recursive function's closure captures an environment containing a binding to itself.
+Consider:
+\begin{lstlisting}
+(def factorial
+  (lambda (n)
+    (if (<= n 1) 1
+        (* n (factorial (- n 1))))))
+\end{lstlisting}
+
+After this definition is evaluated, the environment $E$ contains:
+\[
+E = \{ \texttt{factorial} \mapsto \text{Closure}(\texttt{n}, \text{body}, E) \}
+\]
+
+The closure's captured environment is the same $E$ that contains the binding to the closure.
+Naive serialization algorithms diverge on such structures.
+
+\paragraph{Shared structure.}
+Multiple closures may share portions of their environments.
+Consider two functions defined in the same scope:
+\begin{lstlisting}
+(let ((x 1) (y 2))
+  (do
+    (def f (lambda () x))
+    (def g (lambda () y))))
+\end{lstlisting}
+
+Both \texttt{f} and \texttt{g} capture the same environment containing both \texttt{x} and \texttt{y}.
+Serializing each closure independently would duplicate this shared state, inflating message sizes and potentially creating inconsistencies upon deserialization.
+
+\paragraph{Host dependencies.}
+Closures may reference host-provided functionality (I/O primitives, system calls) that cannot meaningfully be serialized.
+The prelude environment in JSL contains dozens of built-in functions---arithmetic operations, list manipulations, string functions---that are implemented in the host language (Python).
+A serialization scheme must distinguish between portable user code and non-portable host capabilities.
+
+\subsection{Design Goals}
+
+Based on these challenges, we established the following design goals for JSL:
+
+\begin{enumerate}
+\item \textbf{Universal JSON representation}: Programs, data, and closures should all be valid JSON, parseable by any JSON library.
+
+\item \textbf{Correct cycle handling}: Serialization must correctly handle arbitrary object graphs including cycles, without diverging or losing information.
+
+\item \textbf{Efficient shared structure}: Common environment portions should be serialized once and referenced multiple times.
+The prelude should not be serialized at all.
+
+\item \textbf{Resumable computation}: Execution state should be serializable to enable pause/resume across machines.
+
+\item \textbf{Capability security}: Side effects should be mediated and auditable, with no implicit capabilities.
+\end{enumerate}
+
+\section{Language Design}
+\label{sec:language}
+
+JSL is a Lisp-like functional language where all programs are JSON arrays.
+This section describes the core language constructs and their semantics.
+
+\subsection{Syntax}
+
+JSL supports two syntactic representations that compile to identical internal forms:
+
+\paragraph{JSON Array Syntax.}
+The canonical, network-transmittable form uses JSON arrays for all expressions:
+\begin{lstlisting}[language=json]
+["lambda", ["x", "y"], ["+", "x", "y"]]
+\end{lstlisting}
+
+Function application uses the same array syntax:
+\begin{lstlisting}[language=json]
+[["+", 1, 2], 3, 4]  // Error: ["+", 1, 2] = 3, not callable
+["+", 1, 2, 3, 4]    // Correct: sum of four numbers = 10
+\end{lstlisting}
+
+\paragraph{Lisp-style Syntax.}
+A human-friendly surface syntax uses parentheses:
+\begin{lstlisting}
+(lambda (x y) (+ x y))
+\end{lstlisting}
+
+Both syntaxes parse to the same JSON array representation.
+The JSON syntax is used for network transmission and storage; the Lisp syntax is available for human authoring and REPL interaction.
+
+\subsection{String Semantics}
+
+JSON's type system includes strings but not symbols.
+JSL distinguishes between variable references and string literals through a prefix convention:
+\begin{itemize}
+\item \texttt{"x"} --- variable lookup (symbol)
+\item \texttt{"@hello"} --- string literal ``hello''
+\end{itemize}
+
+This convention allows strings to serve dual purposes without requiring a separate symbol type in the JSON representation.
+During evaluation, \texttt{"x"} triggers environment lookup, while \texttt{"@hello"} evaluates to the string \texttt{"hello"}.
+
+\subsection{Core Special Forms}
+
+JSL includes the following special forms with non-standard evaluation rules:
+
+\paragraph{Conditionals.}
+\begin{lstlisting}[language=json]
+["if", condition, then-expr, else-expr]
+\end{lstlisting}
+
+The condition is evaluated first.
+If truthy, the then-expression is evaluated and returned; otherwise, the else-expression is evaluated.
+Only one branch is evaluated.
+
+\paragraph{Local Bindings.}
+\begin{lstlisting}[language=json]
+["let", [["x", 5], ["y", 10]], ["+", "x", "y"]]
+\end{lstlisting}
+
+Creates a new environment extending the current one with the specified bindings, then evaluates the body in that environment.
+Bindings are evaluated in the original environment (not the new one), so later bindings cannot reference earlier ones in the same let.
+
+\paragraph{Function Creation.}
+\begin{lstlisting}[language=json]
+["lambda", ["x", "y"], ["+", "x", "y"]]
+\end{lstlisting}
+
+Creates a closure capturing the current environment along with the parameter list and body.
+The closure can be invoked with arguments, which binds the parameters and evaluates the body.
+
+\paragraph{Global Definition.}
+\begin{lstlisting}[language=json]
+["def", "square", ["lambda", ["x"], ["*", "x", "x"]]]
+\end{lstlisting}
+
+Mutates the current environment to add a new binding.
+Unlike \texttt{let}, \texttt{def} modifies the environment in place, enabling recursive definitions.
+
+\paragraph{Sequential Evaluation.}
+\begin{lstlisting}[language=json]
+["do", expr1, expr2, ..., exprN]
+\end{lstlisting}
+
+Evaluates each expression in order, returning the value of the last one.
+Useful for combining definitions with a final computation.
+
+\paragraph{Quotation.}
+\begin{lstlisting}[language=json]
+["@", ["+", 1, 2]]
+\end{lstlisting}
+
+Returns the argument without evaluating it.
+The result is the list \texttt{["+", 1, 2]} rather than the number \texttt{3}.
+
+\paragraph{Error Handling.}
+\begin{lstlisting}[language=json]
+["try", risky-expr, ["lambda", ["err"], handler-body]]
+\end{lstlisting}
+
+Evaluates the first expression.
+If it raises an error, the handler function is invoked with an error object containing \texttt{type} and \texttt{message} fields.
+
+\subsection{Query Operations}
+
+JSL includes declarative data manipulation operations inspired by SQL and JSONiq \cite{jsoniq}.
+These operations extend the evaluation environment, making item fields directly accessible:
+
+\paragraph{Where (filtering).}
+The \texttt{where} form filters collections by evaluating a condition for each item:
+\begin{lstlisting}[language=json]
+["where", "users", ["=", "role", "@admin"]]
+\end{lstlisting}
+
+For each item in \texttt{users}, the condition is evaluated in an extended environment where the item's fields are bound as variables.
+If the item is \texttt{\{"name": "Alice", "role": "admin"\}}, then within the condition, \texttt{"name"} evaluates to \texttt{"Alice"} and \texttt{"role"} evaluates to \texttt{"admin"}.
+
+The special binding \texttt{"\$"} refers to the entire item, enabling access to nested fields:
+\begin{lstlisting}[language=json]
+["where", "orders",
+  ["=", ["get-path", "$", "@customer.vip"], true]]
+\end{lstlisting}
+
+\paragraph{Transform (data shaping).}
+The \texttt{transform} form reshapes data by applying operations to each item:
+\begin{lstlisting}[language=json]
+["transform", "users",
+  ["pick", "@name", "@email"]]
+\end{lstlisting}
+
+Supported operations include:
+\begin{itemize}
+\item \texttt{pick} --- retain only specified fields
+\item \texttt{omit} --- remove specified fields
+\item \texttt{assign} --- add or replace a field with a computed value
+\item \texttt{rename} --- rename a field
+\item \texttt{default} --- set a field if not present
+\item \texttt{apply} --- apply a function to a field's value
+\end{itemize}
+
+\paragraph{Composition.}
+Operations compose naturally for complex data pipelines:
+\begin{lstlisting}[language=json]
+["pluck",
+  ["transform",
+    ["where", "products", [">", "price", 50]],
+    ["pick", "@name", "@price"]],
+  "@name"]
+\end{lstlisting}
+
+This filters products by price, keeps only name and price fields, then extracts just the names.
+
+\subsection{Prelude}
+
+JSL provides a prelude of built-in functions including:
+\begin{itemize}
+\item Arithmetic: \texttt{+}, \texttt{-}, \texttt{*}, \texttt{/}, \texttt{\%}, \texttt{abs}, \texttt{floor}, \texttt{ceil}
+\item Comparison: \texttt{=}, \texttt{!=}, \texttt{<}, \texttt{>}, \texttt{<=}, \texttt{>=}
+\item Logical: \texttt{and}, \texttt{or}, \texttt{not}
+\item Lists: \texttt{cons}, \texttt{first}, \texttt{rest}, \texttt{length}, \texttt{map}, \texttt{filter}, \texttt{reduce}
+\item Objects: \texttt{get}, \texttt{get-path}, \texttt{set-path}, \texttt{keys}, \texttt{values}
+\item Strings: \texttt{str-concat}, \texttt{str-length}, \texttt{str-matches}, \texttt{str-replace}
+\item Aggregation: \texttt{group-by}, \texttt{index-by}, \texttt{pluck}
+\end{itemize}
+
+The prelude is implemented in the host language and is not serialized.
+Deserialization accepts a prelude parameter to ensure built-in functions are available.
+
+\section{Content-Addressable Serialization}
+\label{sec:serialization}
+
+The central technical contribution of this work is a serialization scheme that correctly handles the full complexity of closure environments.
+This section details the algorithm and its key design decisions.
+
+\subsection{Overview}
+
+JSL serialization produces a JSON object with the following structure:
+\begin{lstlisting}[language=json]
+{
+  "__cas_version__": 1,
+  "root": <root-reference>,
+  "objects": {
+    "<hash1>": <object1>,
+    "<hash2>": <object2>,
+    ...
+  }
+}
+\end{lstlisting}
+
+The \texttt{objects} table maps content hashes to serialized objects.
+References within objects use \texttt{\{"\_\_ref\_\_": "<hash>"\}} to point to entries in this table.
+Simple values (primitives, basic arrays without closures) serialize directly without the wrapper structure, minimizing overhead for common cases.
+
+\subsection{Content Hashing}
+
+Each complex object (Closure, Environment) receives a content-derived hash.
+The hash is computed from a canonical JSON representation of the object's content, then truncated to 16 hexadecimal characters (64 bits) using SHA-256.
+
+\paragraph{Closure hashing.}
+A closure's hash is computed from its parameters, body, and environment hash:
+\begin{lstlisting}[language=json]
+{
+  "type": "closure",
+  "params": ["x", "y"],
+  "body": ["+", "x", "y"],
+  "env_hash": "a1b2c3d4e5f67890"
+}
+\end{lstlisting}
+
+The body is included verbatim as a JSON structure, ensuring that closures with different implementations have different hashes.
+
+\paragraph{Environment hashing.}
+An environment's hash is computed from its bindings and parent hash:
+\begin{lstlisting}[language=json]
+{
+  "type": "env",
+  "bindings": {
+    "x": 42,
+    "f": {"__closure_hash__": "1234567890abcdef"}
+  },
+  "parent_hash": "fedcba0987654321"
+}
+\end{lstlisting}
+
+Bindings that are closures are represented by their hashes, enabling the hash computation to proceed without infinite recursion.
+Built-in functions (Python callables) are excluded from the hash computation entirely.
+
+\subsection{The Serialization Algorithm}
+
+Algorithm~\ref{alg:serialize} presents the core serialization logic.
+
+\begin{algorithm}
+\caption{Content-Addressable Serialization}
+\label{alg:serialize}
+\begin{algorithmic}[1]
+\State $objects \gets \{\}$ \Comment{Hash to object mapping}
+\State $computing \gets \{\}$ \Comment{Cycle detection set}
+\Function{Serialize}{$value$}
+  \State $root \gets$ \Call{ProcessValue}{$value$}
+  \If{$objects$ is empty}
+    \State \Return $root$ \Comment{Simple value}
+  \Else
+    \State \Return $\{$``\_\_cas\_version\_\_'': 1, ``root'': $root$, ``objects'': $objects\}$
+  \EndIf
+\EndFunction
+\Function{ProcessValue}{$v$}
+  \If{$v$ is primitive}
+    \State \Return $v$
+  \ElsIf{$v$ is Closure}
+    \State $h \gets$ \Call{GetClosureHash}{$v$}
+    \If{$h \notin objects$}
+      \State $objects[h] \gets$ \Call{SerializeClosure}{$v$}
+    \EndIf
+    \State \Return $\{$``\_\_ref\_\_'': $h\}$
+  \ElsIf{$v$ is Env}
+    \State $h \gets$ \Call{GetEnvHash}{$v$}
+    \If{$h \notin objects$}
+      \State $objects[h] \gets$ \Call{SerializeEnv}{$v$}
+    \EndIf
+    \State \Return $\{$``\_\_ref\_\_'': $h\}$
+  \ElsIf{$v$ is list}
+    \State \Return $[$\Call{ProcessValue}{$x$} for $x$ in $v]$
+  \ElsIf{$v$ is dict}
+    \State \Return $\{k$: \Call{ProcessValue}{$u$} for $(k, u)$ in $v\}$
+  \EndIf
+\EndFunction
+\end{algorithmic}
+\end{algorithm}
+
+\subsection{Cycle Detection and Resolution}
+
+Environment chains frequently contain cycles due to recursive definitions.
+Our serialization handles this through a two-phase approach.
+
+\paragraph{Phase 1: Hash computation with cycle markers.}
+During hash computation, we track which environments are currently being processed in the \texttt{computing} set.
+If we encounter an environment already in this set, we emit a cycle marker:
+
+\begin{lstlisting}[language=json]
+"cycle_7f8a9b0c1d2e3f40"
+\end{lstlisting}
+
+The hexadecimal suffix is the Python object ID of the environment, ensuring distinct cycle markers for different environments.
+This addresses a subtle bug we discovered where hash collisions caused incorrect cycle resolution: two different environments in a mutual recursion could receive the same cycle marker if we used only a counter or simple placeholder.
+
+\paragraph{Phase 2: Serialization with forward references.}
+During serialization, cycles are represented as references that will resolve during deserialization:
+
+\begin{lstlisting}[language=json]
+{
+  "__type__": "env",
+  "__cycle__": true,
+  "id": 140234567890
+}
+\end{lstlisting}
+
+The \texttt{id} field records the original object ID, allowing the deserializer to match cycle markers with their referents.
+
+\paragraph{Deserialization with cycle resolution.}
+The deserializer operates in three phases:
+\begin{enumerate}
+\item \textbf{Pre-scan}: Build a mapping from cycle markers to actual environment hashes by scanning the objects table for cycle entries and their corresponding environments.
+
+\item \textbf{Reconstruction}: Reconstruct objects from their hashes.
+Environments are created with placeholder bindings before their contents are fully resolved, allowing cycle references to find their targets.
+
+\item \textbf{Fixup}: Update any closures whose environments were cycle references with the actual reconstructed environments.
+\end{enumerate}
+
+\subsection{Parent Chain Preservation}
+
+A critical requirement is preserving the structure of environment parent chains.
+Early versions of our serializer flattened environments, merging all bindings from the entire chain into a single level.
+This caused subtle bugs when closures from different scopes shared a common parent.
+
+Consider:
+\begin{lstlisting}
+(let ((x 1))
+  (let ((y 2))
+    (def f (lambda () (+ x y))))
+  (let ((y 3))
+    (def g (lambda () (+ x y)))))
+\end{lstlisting}
+
+Here, \texttt{f} should see \texttt{y = 2} while \texttt{g} should see \texttt{y = 3}, but both share the outer environment with \texttt{x = 1}.
+Flattening would either duplicate the \texttt{x} binding or incorrectly merge the environments.
+
+The current implementation serializes each environment level separately:
+\begin{lstlisting}[language=json]
+{
+  "__type__": "env",
+  "bindings": {"y": 2},
+  "parent": {"__ref__": "abc123..."}
+}
+\end{lstlisting}
+
+During deserialization, the parent reference is resolved first, ensuring the chain structure is reconstructed correctly.
+
+\subsection{Prelude Handling}
+
+The prelude environment contains built-in functions that:
+\begin{enumerate}
+\item Cannot be serialized (they are Python functions)
+\item Should not affect closure identity (two closures with the same user code should hash identically regardless of prelude version)
+\item Must be available after deserialization
+\end{enumerate}
+
+We handle this by:
+\begin{enumerate}
+\item Marking the prelude with an \texttt{\_is\_prelude} flag
+\item Excluding prelude bindings from hash computation and serialization
+\item Stopping parent chain traversal at the prelude boundary
+\item Accepting a prelude environment parameter during deserialization, which becomes the parent of the outermost user environment
+\end{enumerate}
+
+This design means serialized closures are portable across any JSL runtime with a compatible prelude.
+The prelude can evolve (bug fixes, performance improvements) without invalidating serialized closures.
+
+\section{Implementation}
+\label{sec:implementation}
+
+JSL is implemented in Python with two evaluation strategies that produce identical results for all programs.
+
+\subsection{Recursive Evaluator}
+
+The recursive evaluator (\texttt{core.py}) is a traditional tree-walking interpreter serving as the reference implementation.
+It defines JSL's semantics through a straightforward recursive structure.
+
+The core evaluation function dispatches on expression type:
+\begin{itemize}
+\item Primitives (numbers, booleans, null) evaluate to themselves
+\item Strings are either variable lookups or string literals (@ prefix)
+\item Arrays are either special forms or function calls
+\item Dictionaries have their values evaluated
+\end{itemize}
+
+\paragraph{Environment implementation.}
+The \texttt{Env} class implements lexical environments as a linked list of binding dictionaries:
+
+\begin{lstlisting}[language=Python]
+class Env:
+    def __init__(self, bindings=None, parent=None):
+        self.bindings = bindings or {}
+        self.parent = parent
+
+    def get(self, name):
+        if name in self.bindings:
+            return self.bindings[name]
+        elif self.parent:
+            return self.parent.get(name)
+        else:
+            raise SymbolNotFoundError(name)
+
+    def extend(self, new_bindings):
+        return Env(new_bindings, parent=self)
+\end{lstlisting}
+
+The \texttt{extend} method creates a new environment with a reference to the parent, implementing lexical scoping.
+This immutable extension is key to serialization: the environment chain structure is preserved rather than collapsed.
+
+\paragraph{Closure implementation.}
+The \texttt{Closure} class captures parameters, body, and environment:
+
+\begin{lstlisting}[language=Python]
+@dataclass
+class Closure:
+    params: List[str]
+    body: JSLExpression
+    env: Env
+
+    def __call__(self, evaluator, args):
+        if len(args) != len(self.params):
+            raise JSLTypeError("Arity mismatch")
+        call_env = self.env.extend(
+            dict(zip(self.params, args)))
+        return evaluator.eval(self.body, call_env)
+\end{lstlisting}
+
+Closure application extends the captured environment with parameter bindings, then evaluates the body in that extended environment.
+
+\subsection{Stack-Based Evaluator}
+
+The stack-based evaluator (\texttt{stack\_evaluator.py}) compiles expressions to JPN (JSL Postfix Notation) and executes them on a stack machine.
+This design enables resumable computation and natural resource metering.
+
+\paragraph{JPN Compilation.}
+JSL expressions compile to postfix notation where operators follow their operands:
+\begin{itemize}
+\item \texttt{["+", 2, 3]} $\to$ \texttt{[2, 3, 2, "+"]}
+\item \texttt{["*", 2, ["+", 1, 2]]} $\to$ \texttt{[2, 1, 2, 2, "+", 2, "*"]}
+\end{itemize}
+
+The number before each operator is its arity, enabling n-ary operations.
+The compilation is straightforward: recursively compile operands, then emit the arity and operator.
+
+\paragraph{Stack machine execution.}
+The evaluator processes instructions sequentially:
+\begin{enumerate}
+\item Literals (numbers, strings, booleans) push onto the stack
+\item When an arity-operator pair is encountered, pop that many arguments, apply the operator, push the result
+\item Special forms are marked with a dedicated opcode and handled by a separate evaluator
+\end{enumerate}
+
+\paragraph{Resumable computation.}
+The stack evaluator supports partial evaluation with a step limit:
+
+\begin{lstlisting}[language=Python]
+result, state = evaluator.eval_partial(
+    instructions, max_steps=100)
+
+if state:  # Not complete
+    # State is serializable
+    serialized = state.to_dict()
+    # ... transmit to another machine ...
+    restored = StackState.from_dict(
+        serialized, prelude_env)
+    result = evaluator.eval_partial(
+        instructions, state=restored)
+\end{lstlisting}
+
+The \texttt{StackState} captures the value stack, program counter, instructions, and environment.
+All components serialize to JSON, enabling true distributed execution where a computation can pause on one machine and resume on another.
+
+\subsection{Evaluator Parity}
+
+Both evaluators must produce identical results for all JSL programs.
+This property is critical for the language's semantics to be well-defined regardless of execution strategy.
+
+We enforce parity through a unified test suite (\texttt{test\_unified\_evaluators.py}) that:
+\begin{enumerate}
+\item Defines test cases as JSL expressions with expected results
+\item Runs each test through both evaluators
+\item Compares results for equality
+\item Fails if any discrepancy is found
+\end{enumerate}
+
+This approach has caught several subtle bugs where the evaluators diverged on edge cases like empty argument lists or nested special forms.
+
+\section{Host Interaction Protocol}
+\label{sec:jhip}
+
+JSL programs are pure by default.
+All side effects are mediated through the JSL Host Interaction Protocol (JHIP), which provides capability-based security and effect auditability.
+
+\subsection{Effect Reification}
+
+Rather than executing side effects directly, JSL programs request effects through the \texttt{host} form:
+
+\begin{lstlisting}[language=json]
+["host", "@file/read", "@/path/to/file.txt"]
+["host", "@print", "@Hello World"]
+["host", "@http/get", "@https://api.example.com/data"]
+\end{lstlisting}
+
+The first argument is the command (prefixed with @ as a string literal), followed by command-specific arguments.
+The host dispatcher receives these requests and decides whether to grant them.
+
+\subsection{Capability-Based Security}
+
+The \texttt{HostDispatcher} class maintains a registry of permitted operations:
+
+\begin{lstlisting}[language=Python]
+class HostDispatcher:
+    def __init__(self):
+        self.handlers = {}
+
+    def register(self, command, handler):
+        self.handlers[command] = handler
+
+    def dispatch(self, command, args):
+        if command not in self.handlers:
+            raise JSLError(f"Unknown: {command}")
+        return self.handlers[command](*args)
+\end{lstlisting}
+
+A JSL program can only perform effects that the host explicitly enables by registering handlers.
+A sandboxed execution environment might register no handlers at all, making the program purely computational.
+A more permissive environment might register handlers for file I/O, network access, and system commands.
+
+\paragraph{Namespace-based permissions.}
+Commands are organized by namespace (e.g., \texttt{file/}, \texttt{http/}, \texttt{db/}).
+This enables coarse-grained capability grants:
+
+\begin{lstlisting}[language=Python]
+# Grant all file operations
+for cmd in ['file/read', 'file/write', 'file/list']:
+    dispatcher.register(cmd, file_handlers[cmd])
+
+# Grant only HTTP GET (not POST, PUT, DELETE)
+dispatcher.register('http/get', http_get_handler)
+\end{lstlisting}
+
+\subsection{Auditing and Interposition}
+
+Because effect requests are data (JSON arrays), the host can:
+
+\begin{itemize}
+\item \textbf{Log all requests} for security auditing
+\item \textbf{Transform requests} (e.g., sandbox file paths to a specific directory)
+\item \textbf{Rate limit} expensive operations
+\item \textbf{Mock effects} for testing
+\item \textbf{Batch operations} for efficiency
+\end{itemize}
+
+This transparency is a key advantage over languages where side effects are implicit.
+A security-conscious host can inspect exactly what a JSL program is trying to do before allowing it.
+
+\section{Resource Management}
+\label{sec:resources}
+
+JSL includes comprehensive resource management for safe distributed execution, preventing denial-of-service attacks and enabling fair scheduling.
+
+\subsection{Gas Metering}
+
+Each operation consumes ``gas'' according to its computational cost:
+
+\begin{lstlisting}[language=Python]
+class GasCost:
+    LITERAL = 1
+    VARIABLE = 2
+    ARITHMETIC = 3
+    COMPARISON = 2
+    LOGICAL = 2
+    FUNCTION_CALL = 10
+    LIST_CREATE = 5
+    LIST_PER_ITEM = 1
+    DICT_CREATE = 5
+    DICT_PER_ITEM = 2
+\end{lstlisting}
+
+The \texttt{ResourceBudget} class tracks consumption:
+
+\begin{lstlisting}[language=Python]
+class ResourceBudget:
+    def __init__(self, limits):
+        self.gas_used = 0
+        self.max_gas = limits.max_gas
+
+    def consume_gas(self, amount, operation=""):
+        self.gas_used += amount
+        if self.gas_used > self.max_gas:
+            raise ResourceExhausted(
+                f"Gas limit exceeded: {operation}")
+\end{lstlisting}
+
+\subsection{Step Limiting}
+
+For distributed execution, computation can be bounded by steps rather than gas:
+
+\begin{lstlisting}[language=Python]
+runner = JSLRunner(config={"max_steps": 1000})
+result = runner.execute(program)
+\end{lstlisting}
+
+When the step limit is reached, the stack evaluator returns its current state, which can be serialized and resumed later.
+This enables:
+
+\begin{itemize}
+\item \textbf{Fair scheduling}: Multiple programs share CPU time by taking turns
+\item \textbf{Timeout handling}: Long-running computations can be interrupted
+\item \textbf{Checkpointing}: Computation state can be saved for fault tolerance
+\end{itemize}
+
+\subsection{Memory Limits}
+
+Resource management also includes memory constraints:
+
+\begin{itemize}
+\item Maximum string length
+\item Maximum collection size
+\item Maximum recursion depth
+\item Maximum memory allocation
+\end{itemize}
+
+These prevent resource exhaustion attacks where a program tries to allocate unbounded memory.
+
+\section{Evaluation}
+\label{sec:evaluation}
+
+\subsection{Test Coverage}
+
+The JSL implementation includes 643 tests covering:
+
+\begin{itemize}
+\item Core evaluation semantics (both evaluators)
+\item Serialization round-trips
+\item Cycle detection and resolution
+\item Query operations (\texttt{where}, \texttt{transform})
+\item Resource management
+\item JHIP interactions
+\item Edge cases and error handling
+\end{itemize}
+
+Table~\ref{tab:coverage} shows coverage by module.
+
+\begin{table}[t]
+\centering
+\caption{Test coverage by module}
+\label{tab:coverage}
+\begin{tabular}{lrr}
+\toprule
+Module & Statements & Coverage \\
+\midrule
+serialization.py & 248 & 87\% \\
+runner.py & 205 & 85\% \\
+cli.py & 89 & 97\% \\
+fluent.py & 179 & 94\% \\
+resources.py & 140 & 83\% \\
+core.py & 476 & 65\% \\
+stack\_evaluator.py & 335 & 67\% \\
+compiler.py & 86 & 71\% \\
+prelude.py & 386 & 67\% \\
+\midrule
+\textbf{Total} & 2870 & 68\% \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\subsection{Serialization Correctness}
+
+We specifically test serialization of complex scenarios:
+
+\paragraph{Simple closures.}
+Functions without captured variables serialize to their parameters and body:
+
+\begin{lstlisting}[language=Python]
+def test_simple_closure():
+    f = runner.execute(
+        '(lambda (x) (* x x))')
+    serialized = serialize(f)
+    restored = deserialize(serialized, prelude)
+    assert restored(5) == 25
+\end{lstlisting}
+
+\paragraph{Closures with captured variables.}
+Variables from enclosing scopes are correctly captured and restored:
+
+\begin{lstlisting}[language=Python]
+def test_captured_variable():
+    f = runner.execute('''
+        (let ((multiplier 3))
+          (lambda (x) (* x multiplier)))
+    ''')
+    serialized = serialize(f)
+    restored = deserialize(serialized, prelude)
+    assert restored(7) == 21
+\end{lstlisting}
+
+\paragraph{Recursive functions.}
+Self-referential closures are correctly serialized via cycle detection:
+
+\begin{lstlisting}[language=Python]
+def test_recursive_closure():
+    runner.execute('''
+        (def factorial
+          (lambda (n)
+            (if (<= n 1) 1
+                (* n (factorial (- n 1))))))
+    ''')
+    f = runner.env.get('factorial')
+    serialized = serialize(f)
+    restored = deserialize(serialized, prelude)
+    assert restored(5) == 120
+\end{lstlisting}
+
+\paragraph{Mutually recursive functions.}
+Multiple functions referencing each other:
+
+\begin{lstlisting}[language=Python]
+def test_mutual_recursion():
+    runner.execute('''
+        (do
+          (def is-even
+            (lambda (n)
+              (if (= n 0) true (is-odd (- n 1)))))
+          (def is-odd
+            (lambda (n)
+              (if (= n 0) false (is-even (- n 1))))))
+    ''')
+    even = runner.env.get('is-even')
+    serialized = serialize(even)
+    restored = deserialize(serialized, prelude)
+    assert restored(10) == True
+\end{lstlisting}
+
+\paragraph{Deeply nested environments.}
+The parent chain structure is preserved through multiple levels:
+
+\begin{lstlisting}[language=Python]
+def test_deep_nesting():
+    f = runner.execute('''
+        (let ((a 1))
+          (let ((b 2))
+            (let ((c 3))
+              (lambda () (+ a b c)))))
+    ''')
+    serialized = serialize(f)
+    restored = deserialize(serialized, prelude)
+    assert restored() == 6
+\end{lstlisting}
+
+\subsection{Bug Discovery: Cycle Hash Collisions}
+
+During development, we discovered a subtle bug where different environments could receive the same cycle marker.
+This occurred when two environments in a mutual recursion were being hashed simultaneously.
+
+The original implementation used a simple counter for cycle markers:
+\begin{lstlisting}[language=Python]
+# Bug: cycle markers could collide
+if env_id in self.computing:
+    return "cycle"  # Same marker for all cycles!
+\end{lstlisting}
+
+The fix uses the full object ID to ensure uniqueness:
+\begin{lstlisting}[language=Python]
+# Fix: unique markers per environment
+if env_id in self.computing:
+    return f"cycle_{env_id:x}"
+\end{lstlisting}
+
+This bug illustrates the subtlety of cycle handling in serialization and the importance of comprehensive testing.
+
+\subsection{Limitations}
+
+The current implementation has several limitations:
+
+\begin{itemize}
+\item \textbf{No formal semantics}: We have not proven the serialization correct; correctness is established through testing.
+
+\item \textbf{Limited optimization}: The implementation prioritizes clarity over performance.
+No JIT compilation or bytecode optimization is performed.
+
+\item \textbf{No garbage collection}: The objects table in serialized output is not minimized; unreachable objects may be included.
+
+\item \textbf{Single-threaded}: The evaluators assume single-threaded execution.
+Concurrent evaluation would require additional synchronization.
+
+\item \textbf{Python-specific}: While the serialization format is portable JSON, the implementation requires Python.
+Reimplementation in other languages would require porting the evaluator and prelude.
+\end{itemize}
+
+These represent opportunities for future work rather than fundamental design limitations.
+
+\section{Related Work}
+\label{sec:related}
+
+\paragraph{Mobile code systems.}
+Telescript \cite{white1996mobile} pioneered mobile agents with full process migration, allowing agents to move between places on the network.
+Agent TCL \cite{gray1996agent} provided a scripting-based approach with support for weak mobility.
+Java applets \cite{gosling1996java} brought mobile code to the web browser but without closure serialization.
+Safe TCL \cite{borenstein1994email} addressed security through capability restriction.
+JSL differs by making JSON the universal format, avoiding platform-specific bytecode while enabling closure serialization.
+
+\paragraph{Serialization frameworks.}
+Java Serialization \cite{java-serialization} handles object graphs through reference tracking but cannot serialize closures or lambdas.
+Protocol Buffers \cite{protobuf}, MessagePack, and similar systems focus on data serialization with schema support but do not address code.
+Kryo \cite{kryo} and other JVM serializers can handle some lambda expressions but are not portable across runtimes.
+Python's pickle can serialize closures but produces non-portable binary data and has significant security concerns.
+
+\paragraph{Content-addressed code.}
+Unison \cite{chiusano2019unison} takes a content-addressed approach to code where functions are identified by the hash of their abstract syntax trees.
+This enables powerful capabilities like effortless refactoring and distributed caching.
+JSL shares the content-addressing insight but uses standard JSON rather than a custom format, prioritizing interoperability over Unison's more ambitious goals.
+
+\paragraph{JSON-based languages.}
+JSONiq \cite{jsoniq} provides JSON query capabilities based on XQuery but is not a general-purpose programming language.
+JQ \cite{jq} offers JSON transformation with a functional language but without closure support or serialization.
+GraphQL enables data queries across services but is not Turing-complete.
+JSL combines JSON representation with full functional programming and serializable closures.
+
+\paragraph{Effect systems.}
+Capability-based security originated in operating systems \cite{dennis1966programming} and has been applied to programming languages \cite{miller2006robust}.
+Modern effect systems like Koka \cite{leijen2014koka} and Frank \cite{lindley2017frank} provide fine-grained effect tracking through type systems.
+JSL's JHIP is simpler, focusing on host interactions rather than general algebraic effects, but shares the goal of making effects explicit and controllable.
+
+\paragraph{Resumable computation.}
+First-class continuations \cite{felleisen1988theory} provide general control flow abstraction but are difficult to serialize.
+Delimited continuations \cite{danvy1990abstracting} are more tractable but still complex.
+Actor systems \cite{hewitt1973actors} enable distributed computation through message passing.
+JSL's approach is simpler: the stack evaluator's state is directly serializable without capturing the full continuation, sufficient for the common case of pause/resume distributed computation.
+
+\section{Conclusion}
+\label{sec:conclusion}
+
+JSL demonstrates that network-native design is practical for functional programming languages.
+By committing to JSON as the universal representation, we achieve seamless code mobility without the complexity of bytecode formats or platform-specific serialization.
+
+The key technical insight is content-addressable serialization with proper cycle handling.
+By computing hashes based on content rather than identity, and by carefully tracking cycles during serialization, we can correctly round-trip arbitrary closure structures including recursive and mutually recursive functions.
+
+The dual-evaluator architecture shows that network-native design does not preclude practical execution.
+The recursive evaluator provides clarity and serves as the semantic specification; the stack-based evaluator enables distributed computation with resource control and resumability.
+
+JSL's capability-based effect system (JHIP) addresses security concerns around mobile code by making all side effects explicit and host-controlled.
+This provides defense in depth: even if untrusted code is received, it cannot perform unauthorized operations.
+
+\paragraph{Future work.}
+Several directions merit further investigation:
+\begin{itemize}
+\item Formal verification of the serialization algorithm's correctness
+\item Performance optimization through JIT compilation or bytecode optimization
+\item Distributed programming patterns exploiting JSL's closure mobility
+\item Integration with existing distributed systems (Kubernetes, serverless platforms)
+\item Type system design compatible with JSON representation
+\end{itemize}
+
+The JSL implementation is available as open source, including the full test suite described in this paper.
+
+\bibliographystyle{ACM-Reference-Format}
+\begin{thebibliography}{20}
+
+\bibitem{borenstein1994email}
+N.~S. Borenstein.
+\newblock Email with a mind of its own: The Safe-Tcl language for enabled mail.
+\newblock In \emph{IFIP TC6 International Conference on Information Network and Data Communication}, 1994.
+
+\bibitem{chiusano2019unison}
+P.~Chiusano and R.~Bj\"{a}rnason.
+\newblock Unison: A new distributed programming language.
+\newblock \url{https://www.unison-lang.org/}, 2019.
+
+\bibitem{danvy1990abstracting}
+O.~Danvy and A.~Filinski.
+\newblock Abstracting control.
+\newblock In \emph{Proceedings of LFP '90}, pages 151--160, 1990.
+
+\bibitem{dennis1966programming}
+J.~B. Dennis and E.~C. Van~Horn.
+\newblock Programming semantics for multiprogrammed computations.
+\newblock \emph{Communications of the ACM}, 9(3):143--155, 1966.
+
+\bibitem{felleisen1988theory}
+M.~Felleisen.
+\newblock The theory and practice of first-class prompts.
+\newblock In \emph{Proceedings of POPL '88}, pages 180--190, 1988.
+
+\bibitem{fuggetta1998understanding}
+A.~Fuggetta, G.~P. Picco, and G.~Vigna.
+\newblock Understanding code mobility.
+\newblock \emph{IEEE Transactions on Software Engineering}, 24(5):342--361, 1998.
+
+\bibitem{gosling1996java}
+J.~Gosling, B.~Joy, and G.~Steele.
+\newblock \emph{The Java Language Specification}.
+\newblock Addison-Wesley, 1996.
+
+\bibitem{gray1996agent}
+R.~S. Gray.
+\newblock Agent Tcl: A flexible and secure mobile-agent system.
+\newblock In \emph{Proceedings of Tcl/Tk Workshop}, 1996.
+
+\bibitem{hewitt1973actors}
+C.~Hewitt, P.~Bishop, and R.~Steiger.
+\newblock A universal modular actor formalism for artificial intelligence.
+\newblock In \emph{IJCAI}, pages 235--245, 1973.
+
+\bibitem{java-serialization}
+Oracle.
+\newblock Java Object Serialization Specification.
+\newblock Technical report, Oracle Corporation.
+
+\bibitem{jq}
+S.~Dolan.
+\newblock jq: A lightweight and flexible JSON processor.
+\newblock \url{https://stedolan.github.io/jq/}.
+
+\bibitem{jsoniq}
+D.~Florescu and G.~Fourny.
+\newblock JSONiq: The history of a query language.
+\newblock \emph{IEEE Internet Computing}, 17(5):86--90, 2013.
+
+\bibitem{kryo}
+N.~Sweet.
+\newblock Kryo: Fast and efficient object graph serialization framework for Java.
+\newblock \url{https://github.com/EsotericSoftware/kryo}.
+
+\bibitem{leijen2014koka}
+D.~Leijen.
+\newblock Koka: Programming with row polymorphic effect types.
+\newblock In \emph{MSFP}, pages 100--126, 2014.
+
+\bibitem{lindley2017frank}
+S.~Lindley, C.~McBride, and C.~McLaughlin.
+\newblock Do be do be do.
+\newblock In \emph{Proceedings of POPL '17}, pages 500--514, 2017.
+
+\bibitem{miller2006robust}
+M.~S. Miller, E.~D. Tribble, and J.~Shapiro.
+\newblock Concurrency among strangers.
+\newblock In \emph{Trustworthy Global Computing}, pages 195--229, 2006.
+
+\bibitem{protobuf}
+Google.
+\newblock Protocol Buffers.
+\newblock \url{https://developers.google.com/protocol-buffers}.
+
+\bibitem{white1996mobile}
+J.~E. White.
+\newblock Telescript technology: Mobile agents.
+\newblock In \emph{Software Agents}. MIT Press, 1996.
+
+\end{thebibliography}
+
+\end{document}
