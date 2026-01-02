@@ -48,6 +48,11 @@ nav:
     - Network Transparency: architecture/network.md
     - Serialization Design: architecture/serialization.md
     - Distributed Computing: architecture/distributed.md
+    - Evaluator Parity: architecture/evaluator-parity.md
+  - Learning from JSL:
+    - Overview: pedagogy/index.md
+    - Reading Guide: pedagogy/reading-guide.md
+    - Evaluation Traces: pedagogy/evaluation-traces.md
   - Examples:
     - Simple: examples/simple.md
     - Practical: examples/practical.md
@@ -71,25 +76,25 @@ nav:
 
 plugins:
   - search
-  - with-pdf:
-      # Generates a PDF version of the documentation
-      # The output will be saved in the 'site/pdf' directory
-      output_dir: pdf
-      output_file: docs.pdf
-      # Additional options for PDF generation
-      latex:
-        documentclass: article
-        papersize: a4
-        fontsize: 12pt
-        geometry: margin=1in
-      # add metadata: author is Alex Towell, email is lex@metafunctor
-      metadata:
-        author: Alex Towell
-        email: lex@metafunctor
-      # additional metadata
-      additional:
-        keywords: [JSL, documentation, PDF]
-      title: JSL Documentation
+  # - with-pdf:  # Disabled: plugin not installed
+  #     # Generates a PDF version of the documentation
+  #     # The output will be saved in the 'site/pdf' directory
+  #     output_dir: pdf
+  #     output_file: docs.pdf
+  #     # Additional options for PDF generation
+  #     latex:
+  #       documentclass: article
+  #       papersize: a4
+  #       fontsize: 12pt
+  #       geometry: margin=1in
+  #     # add metadata: author is Alex Towell, email is lex@metafunctor
+  #     metadata:
+  #       author: Alex Towell
+  #       email: lex@metafunctor
+  #     # additional metadata
+  #     additional:
+  #       keywords: [JSL, documentation, PDF]
+  #     title: JSL Documentation
   - mkdocstrings:
       handlers:
         python:

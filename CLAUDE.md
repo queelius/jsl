@@ -8,13 +8,6 @@ JSL (JSON Serializable Language) is a network-native functional programming lang
 
 **Current Version:** 0.4.0
 
-## Recent Fixes (v0.4.0)
-
-- **Fixed**: Deeply nested environment serialization now works correctly
-  - Fixed cycle hash collision bug that caused different envs to share same cycle reference
-  - Parent chain structure is now properly preserved through serialization/deserialization
-  - All 643 tests passing with 71% coverage
-
 ## Development Commands
 
 ### Setup and Environment
@@ -106,6 +99,8 @@ These forms have special evaluation rules and are handled directly by the evalua
 - `try` - Error handling
 - `host` - Host interaction
 - `where` - Collection filtering (extends environment with item fields)
+- `find-first` - Find first matching element in collection
+- `count-where` - Count matching elements in collection
 - `transform` - Data transformation (extends environment with item fields)
 
 ### String Conventions
@@ -199,8 +194,8 @@ JSL provides two complementary evaluation strategies:
 
 **JPN (JSL Postfix Notation):**
 - Flat array of instructions in postfix order
-- Example: `["+", 2, 3]` → `[2, 3, "+"]`
-- Example: `["*", 2, ["+", 1, 2]]` → `[2, 1, 2, "+", "*"]`
+- Example: `["+", 2, 3]` → `[2, 3, 2, "+"]` (arity precedes operator)
+- Example: `["*", 2, ["+", 1, 2]]` → `[2, 1, 2, 2, "+", 2, "*"]`
 - Still JSON (network-transmittable)
 - Enables linear execution without tree traversal
 - See `jsl/compiler.py` for compilation logic
@@ -233,7 +228,7 @@ Tests are organized by module:
 **Serialization:**
 - `tests/test_serialization.py` - General serialization/deserialization
 - `tests/test_stack_serialization.py` - Stack state serialization
-- `tests/test_cycle_serialization.py` - Circular reference handling (contains known failing test)
+- `tests/test_cycle_serialization.py` - Circular reference handling
 
 **Language Features:**
 - `tests/test_where_transform.py` - Query and transform operations
@@ -281,8 +276,16 @@ Tests are organized by module:
 1. Add to recursive evaluator's `Evaluator.eval()` in `jsl/core.py`
 2. Add to stack evaluator's `SpecialFormEvaluator` in `jsl/stack_special_forms.py`
 3. Update `detect_special_form()` in `jsl/stack_special_forms.py`
-4. Add tests to verify both evaluators handle it identically
+4. Add tests to verify both evaluators handle it identically (use `tests/test_unified_evaluators.py`)
 5. Document the new form's evaluation semantics
+
+### Academic Paper
+
+A 10-page academic paper is available at `paper/jsl-paper.tex` covering:
+- Content-addressable serialization with cycle detection
+- Network-native language design philosophy
+- Dual evaluator architecture
+- JHIP capability-based security protocol
 
 ### Important Notes
 

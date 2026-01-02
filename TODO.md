@@ -184,9 +184,34 @@ Based on dotsuite patterns, JSL needs better JSON manipulation:
 
 1. ~~**Fix remaining test**~~ ✅ All 643 tests passing
 2. ~~**JSON manipulation features**~~ ✅ All core features implemented
-3. **Documentation** - Improve onboarding and adoption
-4. **Performance** - Ensure scalability
-5. **Tooling** - Better developer experience (LSP, syntax highlighting)
+3. ~~**Pedagogical documentation**~~ ✅ Added docs/pedagogy/ with reading guide and traces
+4. **Blog posts** - Extract narratives from paper/implementation
+5. **Performance** - Ensure scalability
+6. **Tooling** - Better developer experience (LSP, syntax highlighting)
+
+## Blog Post Ideas
+
+Potential blog posts extractable from JSL's design and implementation:
+
+### Technical Deep-Dives
+- [ ] **"Building a Lisp in 500 Lines of Python"** - The recursive evaluator as a teaching tool
+- [ ] **"Content-Addressable Serialization: Handling Cycles Without Tears"** - The serialization approach
+- [ ] **"From Recursion to Iteration: Defunctionalizing an Interpreter"** - Recursive → stack evaluator transformation
+- [ ] **"Making Computation Resumable"** - Stack-based evaluation and network mobility
+
+### Design Philosophy
+- [ ] **"JSON as Code: The Case for Homoiconic JSON"** - Why JSON for code representation
+- [ ] **"Capability-Based Security in a Scripting Language"** - JHIP and effect reification
+- [ ] **"Two Interpreters, One Language"** - Why dual evaluators are pedagogically valuable
+
+### Practical Guides
+- [ ] **"Implementing Lexical Scoping: Environments as Linked Lists"** - The Env class explained
+- [ ] **"How Closures Really Work"** - From definition to serialization
+- [ ] **"Query Languages for JSON: The `where` and `transform` Story"** - Declarative data manipulation
+
+### Academic
+- [ ] **"Network-Native Language Design"** - Expand the SPLASH paper themes
+- [ ] **"Proving Interpreter Equivalence Through Testing"** - The unified test suite approach
 
 ## Notes
 
