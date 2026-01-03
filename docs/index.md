@@ -2,9 +2,13 @@
 
 ## A Network-Native Functional Programming Language
 
+> **The Core Insight:** Code-as-data enables mobility. When your programs *are* JSON, serialization becomes trivial—closures travel over HTTP, functions persist in databases, and computation resumes on different machines.
+
 JSL is a Lisp-like functional programming language designed from the ground up for network transmission and distributed computing. Unlike traditional languages that treat serialization as an afterthought, JSL makes wire-format compatibility a first-class design principle.
 
 In an era of distributed systems and microservices, JSL addresses common challenges in code mobility, runtime dependencies, and cross-platform interoperability by treating JSON as the canonical representation for both data and code.
+
+**JSON is canonical.** While JSL supports Lisp-style syntax `(+ 1 2)` for human convenience, the JSON array form `["+", 1, 2]` is the "real" representation. Network transmission, storage, and serialization always use JSON.
 
 ## Key Features
 

@@ -94,6 +94,18 @@ Closure(params=["x"], body=["*", "x", 2], env=Env(...))
 }
 ```
 
+### Cross-Evaluator Interoperability
+
+The different closure representations raise a question: can you pass a closure from one evaluator to the other?
+
+**Serialization is the canonical bridge.** You should not attempt to pass `Closure` class objects directly to the stack evaluator or vice versa. Instead:
+
+1. Both evaluators serialize to the same CAS (Content-Addressable Serialization) format
+2. Deserialization reconstructs into whichever format the receiving evaluator needs
+3. The serialization layer normalizes representations
+
+This design means the internal representations can evolve independently as long as serialization semantics are preserved. The CAS format is the universal interchange—if you need to move a closure between contexts (evaluators, machines, storage), serialize first.
+
 ### Identity Elements
 
 Operations return mathematically correct identity elements for 0-arity calls:

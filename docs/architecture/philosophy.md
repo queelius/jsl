@@ -22,7 +22,17 @@ Serialization formats are often language-specific, preventing cross-platform cod
 
 ## The JSL Solution
 
-JSL solves these problems by making JSON the native representation for both data and code. This design enables powerful properties for network-native programming. The core language is purely functional and safe, while interactions with the host system are reified as data and controlled through a programmable, capability-based environment model.
+JSL solves these problems by making JSON the native representation for both data and code. This design enables powerful properties for network-native programming. The core language is purely functional and safe, while interactions with the host system are reified as data and controlled through a request-based security model.
+
+### Determinism
+
+**The JSL evaluator is deterministic.** Given the same expression and environment, evaluation produces the same result. This enables:
+
+- Reproducible testing and debugging
+- Predictable behavior across different machines
+- Safe caching and memoization
+
+**Note:** Determinism applies to the *evaluation model*, not necessarily to prelude functions. The prelude may include functions that interact with the host (like `random-uuid` or `time/now`), which can return different values on each call. The distinction is: the evaluator's behavior is deterministic, but what values flow through it depends on what the prelude and host provide.
 
 ## Theoretical Foundations
 

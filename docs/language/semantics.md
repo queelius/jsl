@@ -30,6 +30,12 @@ The interpretation of a string depends on its syntax.
 -   **String Literal**: A string prefixed with `@` is treated as a literal value.
     - `"@hello"` → The string `"hello"`.
 
+**Escaping the `@` prefix:** To create a string that literally contains the `@` character at the start (e.g., the string `"@hello"` including the `@`), use the quote operator:
+```json
+["@", "@hello"]   // Returns the string "@hello" (with the @ included)
+```
+The quote operator returns its argument unevaluated, so `"@hello"` passes through as literal data.
+
 ### 3. Arrays: Function Calls and Special Forms
 
 Arrays are the primary mechanism for computation in JSL. An array is evaluated by inspecting its first element.

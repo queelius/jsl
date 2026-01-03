@@ -2,7 +2,9 @@
 
 ## Overview
 
-JSL's security model is built on the principle of **effect reification** and **capability restriction**. Unlike traditional languages where security is layered on top, JSL's design makes security an intrinsic property of the language itself.
+JSL's security model is built on the principle of **effect reification** and **host authority**. Unlike traditional languages where security is layered on top, JSL's design makes security an intrinsic property of the language itself.
+
+> **Terminology Note:** JSL uses a **request-based security model** at its core. The term "capability-based" appears in some descriptions, but strictly speaking, true capability security requires unforgeable tokens. In JSL, `["host", "@file/read", ...]` is data that anyone can construct—security comes from the host dispatcher granting or denying requests, not from possession of an unforgeable capability. The Level 2 model (removing `host` from the environment) comes closer to true capability semantics.
 
 ## Core Security Principles
 
@@ -14,13 +16,21 @@ JSL's security model is built on the principle of **effect reification** and **c
 
 JSL provides two complementary models for managing security and side effects.
 
-### Level 1: Dispatcher-Based Security (The Standard Model)
+### Level 1: Request-Based Security (The Standard Model)
 
-This is the most direct security model. The host system implements a **Host Command Dispatcher** that is the ultimate gatekeeper for all side effects. It is simple to understand and makes all side effects syntactically obvious.
+This is the most direct security model. The host system implements a **Host Command Dispatcher** that is the ultimate gatekeeper for all side effects. JSL code *requests* operations; the dispatcher *grants or denies* them. This model is simple to understand and makes all side effects syntactically obvious.
 
-### Level 2: Capability-Based Security (The Advanced Model)
+**How it works:** Any JSL code can construct a `["host", ...]` expression, but execution requires the dispatcher's approval. The dispatcher can:
+- Allow or deny specific commands
+- Validate arguments before execution
+- Log all requests for auditing
+- Apply rate limits or quotas
+
+### Level 2: Environment-Based Security (The Advanced Model)
 
 This is a more advanced model for high-security applications. It uses the **Environment Algebra** and closures to create sandboxes that can restrict access to the `["host", ...]` special form itself, providing a deeper layer of defense.
+
+**How it works:** By using `remove` to eliminate the `host` binding from an environment before passing it to untrusted code, you can prevent that code from even *attempting* host operations. The code literally cannot express a host call because the syntax isn't available. This approaches true capability semantics—code can only use capabilities explicitly passed to it.
 
 ## The Runtime Boundary
 

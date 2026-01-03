@@ -145,6 +145,25 @@ JSON objects with embedded code serialize cleanly:
 
 When evaluated, this produces a pure JSON object with all expressions resolved.
 
+## Prelude Handling
+
+**The prelude is not serialized.** When a closure is serialized, only user-defined bindings are included. The prelude (built-in functions like `+`, `map`, `filter`) is reconstructed on the receiving end.
+
+This design has important implications:
+
+- **Portability**: Serialized closures don't include bulky function implementations
+- **Compatibility**: The receiving runtime provides its own prelude
+- **Efficiency**: Prelude functions are shared across all deserialized closures
+
+### Prelude Versioning (Future Work)
+
+Because the prelude is reconstructed rather than transmitted, two JSL runtimes with different prelude implementations could produce different results for the same serialized closure. The semantic contract is: a compliant prelude must implement documented functions with documented behavior.
+
+Future versions should define a prelude versioning scheme so runtimes can:
+- Advertise their prelude version
+- Detect compatibility before execution
+- Provide clear error messages for version mismatches
+
 ## Conclusion
 
 JSL's serialization model is designed for simplicity, efficiency, and portability. By leveraging JSON as the underlying format, JSL ensures that code can be easily transmitted, stored, and executed across different environments without loss of fidelity or context.

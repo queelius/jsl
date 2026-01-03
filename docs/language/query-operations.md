@@ -48,7 +48,17 @@ The condition is evaluated with each item's fields automatically bound to the en
 
 ### Field Binding
 
-The `where` special form automatically extends the environment with each item's fields. For objects, all key-value pairs become available as variables. For non-objects, the item is bound to `it`:
+The `where` special form automatically extends the environment with each item's fields. For objects, all key-value pairs become available as variables. For non-objects, the item is bound to `it`.
+
+> **Warning: Field Shadowing**
+> Item fields shadow *everything* in the outer environment, including prelude functions. If an item has a field named `length`, `map`, or even `+`, it will shadow the corresponding prelude binding. Use the `$` binding to access the full item when you need to avoid ambiguity:
+> ```jsl
+> ; If items have a "length" field, this uses the field, not the function:
+> (where items (> length 5))
+>
+> ; To call the length function on something, use explicit access:
+> (where items (> (length (get $ "@name")) 5))
+> ```
 
 
 ```jsl
