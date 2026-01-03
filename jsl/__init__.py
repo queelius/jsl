@@ -5,7 +5,7 @@ A network-native functional programming language where code and data are both JS
 """
 
 # Version information
-__version__ = "0.4.0"
+__version__ = "0.4.1"
 __author__ = "Alex Towell"
 __license__ = "MIT"
 
