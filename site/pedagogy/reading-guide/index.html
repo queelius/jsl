@@ -1,0 +1,2971 @@
+
+<!doctype html>
+<html lang="en" class="no-js">
+  <head>
+    
+      <meta charset="utf-8">
+      <meta name="viewport" content="width=device-width,initial-scale=1">
+      
+        <meta name="description" content="A Network-Native Functional Programming Language">
+      
+      
+      
+        <link rel="canonical" href="https://queelius.github.io/jsl/pedagogy/reading-guide/">
+      
+      
+        <link rel="prev" href="../">
+      
+      
+        <link rel="next" href="../evaluation-traces/">
+      
+      
+      <link rel="icon" href="../../assets/images/favicon.png">
+      <meta name="generator" content="mkdocs-1.6.1, mkdocs-material-9.6.21">
+    
+    
+      
+        <title>Reading Guide - JSL - JSON Serializable Language</title>
+      
+    
+    
+      <link rel="stylesheet" href="../../assets/stylesheets/main.2a3383ac.min.css">
+      
+        
+        <link rel="stylesheet" href="../../assets/stylesheets/palette.06af60db.min.css">
+      
+      
+
+
+    
+    
+      
+    
+    
+      
+        
+        
+        <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+        <link rel="stylesheet" href="https://fonts.googleapis.com/css?family=Roboto:300,300i,400,400i,700,700i%7CRoboto+Mono:400,400i,700,700i&display=fallback">
+        <style>:root{--md-text-font:"Roboto";--md-code-font:"Roboto Mono"}</style>
+      
+    
+    
+      <link rel="stylesheet" href="../../assets/_mkdocstrings.css">
+    
+    <script>__md_scope=new URL("../..",location),__md_hash=e=>[...e].reduce(((e,_)=>(e<<5)-e+_.charCodeAt(0)),0),__md_get=(e,_=localStorage,t=__md_scope)=>JSON.parse(_.getItem(t.pathname+"."+e)),__md_set=(e,_,t=localStorage,a=__md_scope)=>{try{t.setItem(a.pathname+"."+e,JSON.stringify(_))}catch(e){}}</script>
+    
+      
+
+    
+    
+    
+  </head>
+  
+  
+    
+    
+    
+    
+    
+    <body dir="ltr" data-md-color-scheme="default" data-md-color-primary="deep-purple" data-md-color-accent="purple">
+  
+    
+    <input class="md-toggle" data-md-toggle="drawer" type="checkbox" id="__drawer" autocomplete="off">
+    <input class="md-toggle" data-md-toggle="search" type="checkbox" id="__search" autocomplete="off">
+    <label class="md-overlay" for="__drawer"></label>
+    <div data-md-component="skip">
+      
+        
+        <a href="#source-code-reading-guide" class="md-skip">
+          Skip to content
+        </a>
+      
+    </div>
+    <div data-md-component="announce">
+      
+    </div>
+    
+    
+      
+
+<header class="md-header" data-md-component="header">
+  <nav class="md-header__inner md-grid" aria-label="Header">
+    <a href="../.." title="JSL - JSON Serializable Language" class="md-header__button md-logo" aria-label="JSL - JSON Serializable Language" data-md-component="logo">
+      
+  
+  <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M12 8a3 3 0 0 0 3-3 3 3 0 0 0-3-3 3 3 0 0 0-3 3 3 3 0 0 0 3 3m0 3.54C9.64 9.35 6.5 8 3 8v11c3.5 0 6.64 1.35 9 3.54 2.36-2.19 5.5-3.54 9-3.54V8c-3.5 0-6.64 1.35-9 3.54"/></svg>
+
+    </a>
+    <label class="md-header__button md-icon" for="__drawer">
+      
+      <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M3 6h18v2H3zm0 5h18v2H3zm0 5h18v2H3z"/></svg>
+    </label>
+    <div class="md-header__title" data-md-component="header-title">
+      <div class="md-header__ellipsis">
+        <div class="md-header__topic">
+          <span class="md-ellipsis">
+            JSL - JSON Serializable Language
+          </span>
+        </div>
+        <div class="md-header__topic" data-md-component="header-topic">
+          <span class="md-ellipsis">
+            
+              Reading Guide
+            
+          </span>
+        </div>
+      </div>
+    </div>
+    
+      
+    
+    
+    
+    
+      
+      
+        <label class="md-header__button md-icon" for="__search">
+          
+          <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M9.5 3A6.5 6.5 0 0 1 16 9.5c0 1.61-.59 3.09-1.56 4.23l.27.27h.79l5 5-1.5 1.5-5-5v-.79l-.27-.27A6.52 6.52 0 0 1 9.5 16 6.5 6.5 0 0 1 3 9.5 6.5 6.5 0 0 1 9.5 3m0 2C7 5 5 7 5 9.5S7 14 9.5 14 14 12 14 9.5 12 5 9.5 5"/></svg>
+        </label>
+        <div class="md-search" data-md-component="search" role="dialog">
+  <label class="md-search__overlay" for="__search"></label>
+  <div class="md-search__inner" role="search">
+    <form class="md-search__form" name="search">
+      <input type="text" class="md-search__input" name="query" aria-label="Search" placeholder="Search" autocapitalize="off" autocorrect="off" autocomplete="off" spellcheck="false" data-md-component="search-query" required>
+      <label class="md-search__icon md-icon" for="__search">
+        
+        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M9.5 3A6.5 6.5 0 0 1 16 9.5c0 1.61-.59 3.09-1.56 4.23l.27.27h.79l5 5-1.5 1.5-5-5v-.79l-.27-.27A6.52 6.52 0 0 1 9.5 16 6.5 6.5 0 0 1 3 9.5 6.5 6.5 0 0 1 9.5 3m0 2C7 5 5 7 5 9.5S7 14 9.5 14 14 12 14 9.5 12 5 9.5 5"/></svg>
+        
+        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M20 11v2H8l5.5 5.5-1.42 1.42L4.16 12l7.92-7.92L13.5 5.5 8 11z"/></svg>
+      </label>
+      <nav class="md-search__options" aria-label="Search">
+        
+        <button type="reset" class="md-search__icon md-icon" title="Clear" aria-label="Clear" tabindex="-1">
+          
+          <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M19 6.41 17.59 5 12 10.59 6.41 5 5 6.41 10.59 12 5 17.59 6.41 19 12 13.41 17.59 19 19 17.59 13.41 12z"/></svg>
+        </button>
+      </nav>
+      
+        <div class="md-search__suggest" data-md-component="search-suggest"></div>
+      
+    </form>
+    <div class="md-search__output">
+      <div class="md-search__scrollwrap" tabindex="0" data-md-scrollfix>
+        <div class="md-search-result" data-md-component="search-result">
+          <div class="md-search-result__meta">
+            Initializing search
+          </div>
+          <ol class="md-search-result__list" role="presentation"></ol>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+      
+    
+    
+  </nav>
+  
+</header>
+    
+    <div class="md-container" data-md-component="container">
+      
+      
+        
+          
+            
+<nav class="md-tabs" aria-label="Tabs" data-md-component="tabs">
+  <div class="md-grid">
+    <ul class="md-tabs__list">
+      
+        
+  
+  
+  
+  
+    <li class="md-tabs__item">
+      <a href="../.." class="md-tabs__link">
+        
+  
+  
+    
+  
+  Home
+
+      </a>
+    </li>
+  
+
+      
+        
+  
+  
+  
+  
+    <li class="md-tabs__item">
+      <a href="../../getting-started/" class="md-tabs__link">
+        
+  
+  
+    
+  
+  Getting Started
+
+      </a>
+    </li>
+  
+
+      
+        
+  
+  
+  
+  
+    
+    
+      <li class="md-tabs__item">
+        <a href="../../language/overview/" class="md-tabs__link">
+          
+  
+  
+  Language Guide
+
+        </a>
+      </li>
+    
+  
+
+      
+        
+  
+  
+  
+  
+    
+    
+      <li class="md-tabs__item">
+        <a href="../../tutorials/first-program/" class="md-tabs__link">
+          
+  
+  
+  Tutorials
+
+        </a>
+      </li>
+    
+  
+
+      
+        
+  
+  
+  
+  
+    
+    
+      <li class="md-tabs__item">
+        <a href="../../jhip/protocol/" class="md-tabs__link">
+          
+  
+  
+  Host Interaction
+
+        </a>
+      </li>
+    
+  
+
+      
+        
+  
+  
+  
+  
+    
+    
+      <li class="md-tabs__item">
+        <a href="../../architecture/philosophy/" class="md-tabs__link">
+          
+  
+  
+  Architecture
+
+        </a>
+      </li>
+    
+  
+
+      
+        
+  
+  
+  
+    
+  
+  
+    
+    
+      <li class="md-tabs__item md-tabs__item--active">
+        <a href="../" class="md-tabs__link">
+          
+  
+  
+  Learning from JSL
+
+        </a>
+      </li>
+    
+  
+
+      
+        
+  
+  
+  
+  
+    
+    
+      <li class="md-tabs__item">
+        <a href="../../examples/simple/" class="md-tabs__link">
+          
+  
+  
+  Examples
+
+        </a>
+      </li>
+    
+  
+
+      
+        
+  
+  
+  
+  
+    
+    
+      <li class="md-tabs__item">
+        <a href="../../api/core/" class="md-tabs__link">
+          
+  
+  
+  API Reference
+
+        </a>
+      </li>
+    
+  
+
+      
+        
+  
+  
+  
+  
+    
+    
+      <li class="md-tabs__item">
+        <a href="../../integrations/overview.md" class="md-tabs__link">
+          
+  
+  
+  Integrations
+
+        </a>
+      </li>
+    
+  
+
+      
+        
+  
+  
+  
+  
+    <li class="md-tabs__item">
+      <a href="../../changelog.md" class="md-tabs__link">
+        
+  
+  
+    
+  
+  Changelog
+
+      </a>
+    </li>
+  
+
+      
+    </ul>
+  </div>
+</nav>
+          
+        
+      
+      <main class="md-main" data-md-component="main">
+        <div class="md-main__inner md-grid">
+          
+            
+              
+              <div class="md-sidebar md-sidebar--primary" data-md-component="sidebar" data-md-type="navigation" >
+                <div class="md-sidebar__scrollwrap">
+                  <div class="md-sidebar__inner">
+                    
+
+
+  
+
+
+<nav class="md-nav md-nav--primary md-nav--lifted" aria-label="Navigation" data-md-level="0">
+  <label class="md-nav__title" for="__drawer">
+    <a href="../.." title="JSL - JSON Serializable Language" class="md-nav__button md-logo" aria-label="JSL - JSON Serializable Language" data-md-component="logo">
+      
+  
+  <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M12 8a3 3 0 0 0 3-3 3 3 0 0 0-3-3 3 3 0 0 0-3 3 3 3 0 0 0 3 3m0 3.54C9.64 9.35 6.5 8 3 8v11c3.5 0 6.64 1.35 9 3.54 2.36-2.19 5.5-3.54 9-3.54V8c-3.5 0-6.64 1.35-9 3.54"/></svg>
+
+    </a>
+    JSL - JSON Serializable Language
+  </label>
+  
+  <ul class="md-nav__list" data-md-scrollfix>
+    
+      
+      
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../.." class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    Home
+    
+  </span>
+  
+
+      </a>
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../getting-started/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    Getting Started
+    
+  </span>
+  
+
+      </a>
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    
+    
+    
+    
+      
+      
+        
+      
+    
+    
+    <li class="md-nav__item md-nav__item--nested">
+      
+        
+        
+          
+        
+        <input class="md-nav__toggle md-toggle md-toggle--indeterminate" type="checkbox" id="__nav_3" >
+        
+          
+          <label class="md-nav__link" for="__nav_3" id="__nav_3_label" tabindex="0">
+            
+  
+  
+  <span class="md-ellipsis">
+    Language Guide
+    
+  </span>
+  
+
+            <span class="md-nav__icon md-icon"></span>
+          </label>
+        
+        <nav class="md-nav" data-md-level="1" aria-labelledby="__nav_3_label" aria-expanded="false">
+          <label class="md-nav__title" for="__nav_3">
+            <span class="md-nav__icon md-icon"></span>
+            Language Guide
+          </label>
+          <ul class="md-nav__list" data-md-scrollfix>
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../language/overview/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    Overview
+    
+  </span>
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../language/specification/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    Specification
+    
+  </span>
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../language/semantics/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    Syntax and Semantics
+    
+  </span>
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../language/environments/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    Environments
+    
+  </span>
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../language/special-forms/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    Special Forms
+    
+  </span>
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../language/objects/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    Objects
+    
+  </span>
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../language/templates/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    Templates
+    
+  </span>
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../language/prelude/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    Prelude
+    
+  </span>
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../language/query-operations/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    Query Operations
+    
+  </span>
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../language/transform-operations/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    Transform Operations
+    
+  </span>
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../language/path-navigation/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    Path Navigation
+    
+  </span>
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+          </ul>
+        </nav>
+      
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    
+    
+    
+    
+      
+      
+        
+      
+    
+    
+    <li class="md-nav__item md-nav__item--nested">
+      
+        
+        
+          
+        
+        <input class="md-nav__toggle md-toggle md-toggle--indeterminate" type="checkbox" id="__nav_4" >
+        
+          
+          <label class="md-nav__link" for="__nav_4" id="__nav_4_label" tabindex="0">
+            
+  
+  
+  <span class="md-ellipsis">
+    Tutorials
+    
+  </span>
+  
+
+            <span class="md-nav__icon md-icon"></span>
+          </label>
+        
+        <nav class="md-nav" data-md-level="1" aria-labelledby="__nav_4_label" aria-expanded="false">
+          <label class="md-nav__title" for="__nav_4">
+            <span class="md-nav__icon md-icon"></span>
+            Tutorials
+          </label>
+          <ul class="md-nav__list" data-md-scrollfix>
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../tutorials/first-program/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    First Program
+    
+  </span>
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../tutorials/functions/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    Functions
+    
+  </span>
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../tutorials/data/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    Data
+    
+  </span>
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+          </ul>
+        </nav>
+      
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    
+    
+    
+    
+      
+      
+        
+      
+    
+    
+    <li class="md-nav__item md-nav__item--nested">
+      
+        
+        
+          
+        
+        <input class="md-nav__toggle md-toggle md-toggle--indeterminate" type="checkbox" id="__nav_5" >
+        
+          
+          <label class="md-nav__link" for="__nav_5" id="__nav_5_label" tabindex="0">
+            
+  
+  
+  <span class="md-ellipsis">
+    Host Interaction
+    
+  </span>
+  
+
+            <span class="md-nav__icon md-icon"></span>
+          </label>
+        
+        <nav class="md-nav" data-md-level="1" aria-labelledby="__nav_5_label" aria-expanded="false">
+          <label class="md-nav__title" for="__nav_5">
+            <span class="md-nav__icon md-icon"></span>
+            Host Interaction
+          </label>
+          <ul class="md-nav__list" data-md-scrollfix>
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../jhip/protocol/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    JHIP Protocol
+    
+  </span>
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../jhip/host-commands/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    Host Commands
+    
+  </span>
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+          </ul>
+        </nav>
+      
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    
+    
+    
+    
+      
+      
+        
+      
+    
+    
+    <li class="md-nav__item md-nav__item--nested">
+      
+        
+        
+          
+        
+        <input class="md-nav__toggle md-toggle md-toggle--indeterminate" type="checkbox" id="__nav_6" >
+        
+          
+          <label class="md-nav__link" for="__nav_6" id="__nav_6_label" tabindex="0">
+            
+  
+  
+  <span class="md-ellipsis">
+    Architecture
+    
+  </span>
+  
+
+            <span class="md-nav__icon md-icon"></span>
+          </label>
+        
+        <nav class="md-nav" data-md-level="1" aria-labelledby="__nav_6_label" aria-expanded="false">
+          <label class="md-nav__title" for="__nav_6">
+            <span class="md-nav__icon md-icon"></span>
+            Architecture
+          </label>
+          <ul class="md-nav__list" data-md-scrollfix>
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../architecture/philosophy/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    Philosophy
+    
+  </span>
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../architecture/specification/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    Design Rationale
+    
+  </span>
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../architecture/abstract-machine/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    Abstract Machine
+    
+  </span>
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../architecture/stack-evaluation/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    Stack Evaluation
+    
+  </span>
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../architecture/performance/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    Performance
+    
+  </span>
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../architecture/runtime/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    Runtime
+    
+  </span>
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../architecture/security/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    Security
+    
+  </span>
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../architecture/network/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    Network Transparency
+    
+  </span>
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../architecture/serialization/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    Serialization Design
+    
+  </span>
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../architecture/distributed/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    Distributed Computing
+    
+  </span>
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../architecture/evaluator-parity/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    Evaluator Parity
+    
+  </span>
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+          </ul>
+        </nav>
+      
+    </li>
+  
+
+    
+      
+      
+  
+  
+    
+  
+  
+  
+    
+    
+    
+    
+      
+        
+        
+      
+      
+        
+      
+    
+    
+    <li class="md-nav__item md-nav__item--active md-nav__item--section md-nav__item--nested">
+      
+        
+        
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_7" checked>
+        
+          
+          <label class="md-nav__link" for="__nav_7" id="__nav_7_label" tabindex="">
+            
+  
+  
+  <span class="md-ellipsis">
+    Learning from JSL
+    
+  </span>
+  
+
+            <span class="md-nav__icon md-icon"></span>
+          </label>
+        
+        <nav class="md-nav" data-md-level="1" aria-labelledby="__nav_7_label" aria-expanded="true">
+          <label class="md-nav__title" for="__nav_7">
+            <span class="md-nav__icon md-icon"></span>
+            Learning from JSL
+          </label>
+          <ul class="md-nav__list" data-md-scrollfix>
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    Overview
+    
+  </span>
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+    
+  
+  
+  
+    <li class="md-nav__item md-nav__item--active">
+      
+      <input class="md-nav__toggle md-toggle" type="checkbox" id="__toc">
+      
+      
+        
+      
+      
+        <label class="md-nav__link md-nav__link--active" for="__toc">
+          
+  
+  
+  <span class="md-ellipsis">
+    Reading Guide
+    
+  </span>
+  
+
+          <span class="md-nav__icon md-icon"></span>
+        </label>
+      
+      <a href="./" class="md-nav__link md-nav__link--active">
+        
+  
+  
+  <span class="md-ellipsis">
+    Reading Guide
+    
+  </span>
+  
+
+      </a>
+      
+        
+
+<nav class="md-nav md-nav--secondary" aria-label="Table of contents">
+  
+  
+  
+    
+  
+  
+    <label class="md-nav__title" for="__toc">
+      <span class="md-nav__icon md-icon"></span>
+      Table of contents
+    </label>
+    <ul class="md-nav__list" data-md-component="toc" data-md-scrollfix>
+      
+        <li class="md-nav__item">
+  <a href="#phase-1-core-language-start-here" class="md-nav__link">
+    <span class="md-ellipsis">
+      Phase 1: Core Language (Start Here)
+    </span>
+  </a>
+  
+    <nav class="md-nav" aria-label="Phase 1: Core Language (Start Here)">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#1-jslcorepy-the-heart-of-the-interpreter" class="md-nav__link">
+    <span class="md-ellipsis">
+      1. jsl/core.py — The Heart of the Interpreter
+    </span>
+  </a>
+  
+    <nav class="md-nav" aria-label="1. jsl/core.py — The Heart of the Interpreter">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#first-the-data-structures-lines-1-100" class="md-nav__link">
+    <span class="md-ellipsis">
+      First: The Data Structures (lines 1-100)
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#second-the-evaluator-lines-100-400" class="md-nav__link">
+    <span class="md-ellipsis">
+      Second: The Evaluator (lines 100-400)
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#third-special-forms-scattered-throughout-eval" class="md-nav__link">
+    <span class="md-ellipsis">
+      Third: Special Forms (scattered throughout eval)
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#2-jslpreludepy-built-in-functions" class="md-nav__link">
+    <span class="md-ellipsis">
+      2. jsl/prelude.py — Built-in Functions
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#3-jslsexppy-lisp-syntax-parser" class="md-nav__link">
+    <span class="md-ellipsis">
+      3. jsl/sexp.py — Lisp Syntax Parser
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#phase-2-serialization" class="md-nav__link">
+    <span class="md-ellipsis">
+      Phase 2: Serialization
+    </span>
+  </a>
+  
+    <nav class="md-nav" aria-label="Phase 2: Serialization">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#4-jslserializationpy-content-addressable-storage" class="md-nav__link">
+    <span class="md-ellipsis">
+      4. jsl/serialization.py — Content-Addressable Storage
+    </span>
+  </a>
+  
+    <nav class="md-nav" aria-label="4. jsl/serialization.py — Content-Addressable Storage">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#the-serializer-class" class="md-nav__link">
+    <span class="md-ellipsis">
+      The Serializer Class
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#cycle-handling" class="md-nav__link">
+    <span class="md-ellipsis">
+      Cycle Handling
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#deserialization" class="md-nav__link">
+    <span class="md-ellipsis">
+      Deserialization
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#phase-3-stack-based-evaluation" class="md-nav__link">
+    <span class="md-ellipsis">
+      Phase 3: Stack-Based Evaluation
+    </span>
+  </a>
+  
+    <nav class="md-nav" aria-label="Phase 3: Stack-Based Evaluation">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#5-jslcompilerpy-s-expression-to-jpn" class="md-nav__link">
+    <span class="md-ellipsis">
+      5. jsl/compiler.py — S-expression to JPN
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#6-jslstack_evaluatorpy-stack-machine" class="md-nav__link">
+    <span class="md-ellipsis">
+      6. jsl/stack_evaluator.py — Stack Machine
+    </span>
+  </a>
+  
+    <nav class="md-nav" aria-label="6. jsl/stack_evaluator.py — Stack Machine">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#contrast-with-recursive-evaluator" class="md-nav__link">
+    <span class="md-ellipsis">
+      Contrast with Recursive Evaluator
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#7-jslstack_special_formspy-special-forms-for-stack" class="md-nav__link">
+    <span class="md-ellipsis">
+      7. jsl/stack_special_forms.py — Special Forms for Stack
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#phase-4-integration" class="md-nav__link">
+    <span class="md-ellipsis">
+      Phase 4: Integration
+    </span>
+  </a>
+  
+    <nav class="md-nav" aria-label="Phase 4: Integration">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#8-jslrunnerpy-high-level-api" class="md-nav__link">
+    <span class="md-ellipsis">
+      8. jsl/runner.py — High-Level API
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#9-jslresourcespy-gas-and-resource-limits" class="md-nav__link">
+    <span class="md-ellipsis">
+      9. jsl/resources.py — Gas and Resource Limits
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#phase-5-testing" class="md-nav__link">
+    <span class="md-ellipsis">
+      Phase 5: Testing
+    </span>
+  </a>
+  
+    <nav class="md-nav" aria-label="Phase 5: Testing">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#10-teststest_unified_evaluatorspy-proving-equivalence" class="md-nav__link">
+    <span class="md-ellipsis">
+      10. tests/test_unified_evaluators.py — Proving Equivalence
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#11-teststest_cycle_serializationpy-edge-cases" class="md-nav__link">
+    <span class="md-ellipsis">
+      11. tests/test_cycle_serialization.py — Edge Cases
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#suggested-learning-projects" class="md-nav__link">
+    <span class="md-ellipsis">
+      Suggested Learning Projects
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#quick-reference-whats-where" class="md-nav__link">
+    <span class="md-ellipsis">
+      Quick Reference: What's Where
+    </span>
+  </a>
+  
+</li>
+      
+    </ul>
+  
+</nav>
+      
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../evaluation-traces/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    Evaluation Traces
+    
+  </span>
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+          </ul>
+        </nav>
+      
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    
+    
+    
+    
+      
+      
+        
+      
+    
+    
+    <li class="md-nav__item md-nav__item--nested">
+      
+        
+        
+          
+        
+        <input class="md-nav__toggle md-toggle md-toggle--indeterminate" type="checkbox" id="__nav_8" >
+        
+          
+          <label class="md-nav__link" for="__nav_8" id="__nav_8_label" tabindex="0">
+            
+  
+  
+  <span class="md-ellipsis">
+    Examples
+    
+  </span>
+  
+
+            <span class="md-nav__icon md-icon"></span>
+          </label>
+        
+        <nav class="md-nav" data-md-level="1" aria-labelledby="__nav_8_label" aria-expanded="false">
+          <label class="md-nav__title" for="__nav_8">
+            <span class="md-nav__icon md-icon"></span>
+            Examples
+          </label>
+          <ul class="md-nav__list" data-md-scrollfix>
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../examples/simple/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    Simple
+    
+  </span>
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../examples/practical/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    Practical
+    
+  </span>
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../examples/advanced/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    Advanced
+    
+  </span>
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../examples/query-transform/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    Query & Transform
+    
+  </span>
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../examples/group-by/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    Group By
+    
+  </span>
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+          </ul>
+        </nav>
+      
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    
+    
+    
+    
+      
+      
+        
+      
+    
+    
+    <li class="md-nav__item md-nav__item--nested">
+      
+        
+        
+          
+        
+        <input class="md-nav__toggle md-toggle md-toggle--indeterminate" type="checkbox" id="__nav_9" >
+        
+          
+          <label class="md-nav__link" for="__nav_9" id="__nav_9_label" tabindex="0">
+            
+  
+  
+  <span class="md-ellipsis">
+    API Reference
+    
+  </span>
+  
+
+            <span class="md-nav__icon md-icon"></span>
+          </label>
+        
+        <nav class="md-nav" data-md-level="1" aria-labelledby="__nav_9_label" aria-expanded="false">
+          <label class="md-nav__title" for="__nav_9">
+            <span class="md-nav__icon md-icon"></span>
+            API Reference
+          </label>
+          <ul class="md-nav__list" data-md-scrollfix>
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../api/core/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    Core
+    
+  </span>
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../api/evaluator/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    Evaluator
+    
+  </span>
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../api/runner/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    Runner
+    
+  </span>
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../api/serialization/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    Serialization
+    
+  </span>
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../api/fluent/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    Fluent API
+    
+  </span>
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../api/stack-evaluator/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    Stack Evaluator
+    
+  </span>
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../api/compiler/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    Compiler
+    
+  </span>
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+          </ul>
+        </nav>
+      
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    
+    
+    
+    
+      
+      
+        
+      
+    
+    
+    <li class="md-nav__item md-nav__item--nested">
+      
+        
+        
+          
+        
+        <input class="md-nav__toggle md-toggle md-toggle--indeterminate" type="checkbox" id="__nav_10" >
+        
+          
+          <label class="md-nav__link" for="__nav_10" id="__nav_10_label" tabindex="0">
+            
+  
+  
+  <span class="md-ellipsis">
+    Integrations
+    
+  </span>
+  
+
+            <span class="md-nav__icon md-icon"></span>
+          </label>
+        
+        <nav class="md-nav" data-md-level="1" aria-labelledby="__nav_10_label" aria-expanded="false">
+          <label class="md-nav__title" for="__nav_10">
+            <span class="md-nav__icon md-icon"></span>
+            Integrations
+          </label>
+          <ul class="md-nav__list" data-md-scrollfix>
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../integrations/overview.md" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    Overview
+    
+  </span>
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../integrations/fastapi.md" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    FastAPI
+    
+  </span>
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../integrations/mcp.md" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    MCP
+    
+  </span>
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../integrations/jupyter.md" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    Jupyter
+    
+  </span>
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+          </ul>
+        </nav>
+      
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../changelog.md" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    Changelog
+    
+  </span>
+  
+
+      </a>
+    </li>
+  
+
+    
+  </ul>
+</nav>
+                  </div>
+                </div>
+              </div>
+            
+            
+              
+              <div class="md-sidebar md-sidebar--secondary" data-md-component="sidebar" data-md-type="toc" >
+                <div class="md-sidebar__scrollwrap">
+                  <div class="md-sidebar__inner">
+                    
+
+<nav class="md-nav md-nav--secondary" aria-label="Table of contents">
+  
+  
+  
+    
+  
+  
+    <label class="md-nav__title" for="__toc">
+      <span class="md-nav__icon md-icon"></span>
+      Table of contents
+    </label>
+    <ul class="md-nav__list" data-md-component="toc" data-md-scrollfix>
+      
+        <li class="md-nav__item">
+  <a href="#phase-1-core-language-start-here" class="md-nav__link">
+    <span class="md-ellipsis">
+      Phase 1: Core Language (Start Here)
+    </span>
+  </a>
+  
+    <nav class="md-nav" aria-label="Phase 1: Core Language (Start Here)">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#1-jslcorepy-the-heart-of-the-interpreter" class="md-nav__link">
+    <span class="md-ellipsis">
+      1. jsl/core.py — The Heart of the Interpreter
+    </span>
+  </a>
+  
+    <nav class="md-nav" aria-label="1. jsl/core.py — The Heart of the Interpreter">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#first-the-data-structures-lines-1-100" class="md-nav__link">
+    <span class="md-ellipsis">
+      First: The Data Structures (lines 1-100)
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#second-the-evaluator-lines-100-400" class="md-nav__link">
+    <span class="md-ellipsis">
+      Second: The Evaluator (lines 100-400)
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#third-special-forms-scattered-throughout-eval" class="md-nav__link">
+    <span class="md-ellipsis">
+      Third: Special Forms (scattered throughout eval)
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#2-jslpreludepy-built-in-functions" class="md-nav__link">
+    <span class="md-ellipsis">
+      2. jsl/prelude.py — Built-in Functions
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#3-jslsexppy-lisp-syntax-parser" class="md-nav__link">
+    <span class="md-ellipsis">
+      3. jsl/sexp.py — Lisp Syntax Parser
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#phase-2-serialization" class="md-nav__link">
+    <span class="md-ellipsis">
+      Phase 2: Serialization
+    </span>
+  </a>
+  
+    <nav class="md-nav" aria-label="Phase 2: Serialization">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#4-jslserializationpy-content-addressable-storage" class="md-nav__link">
+    <span class="md-ellipsis">
+      4. jsl/serialization.py — Content-Addressable Storage
+    </span>
+  </a>
+  
+    <nav class="md-nav" aria-label="4. jsl/serialization.py — Content-Addressable Storage">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#the-serializer-class" class="md-nav__link">
+    <span class="md-ellipsis">
+      The Serializer Class
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#cycle-handling" class="md-nav__link">
+    <span class="md-ellipsis">
+      Cycle Handling
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#deserialization" class="md-nav__link">
+    <span class="md-ellipsis">
+      Deserialization
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#phase-3-stack-based-evaluation" class="md-nav__link">
+    <span class="md-ellipsis">
+      Phase 3: Stack-Based Evaluation
+    </span>
+  </a>
+  
+    <nav class="md-nav" aria-label="Phase 3: Stack-Based Evaluation">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#5-jslcompilerpy-s-expression-to-jpn" class="md-nav__link">
+    <span class="md-ellipsis">
+      5. jsl/compiler.py — S-expression to JPN
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#6-jslstack_evaluatorpy-stack-machine" class="md-nav__link">
+    <span class="md-ellipsis">
+      6. jsl/stack_evaluator.py — Stack Machine
+    </span>
+  </a>
+  
+    <nav class="md-nav" aria-label="6. jsl/stack_evaluator.py — Stack Machine">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#contrast-with-recursive-evaluator" class="md-nav__link">
+    <span class="md-ellipsis">
+      Contrast with Recursive Evaluator
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#7-jslstack_special_formspy-special-forms-for-stack" class="md-nav__link">
+    <span class="md-ellipsis">
+      7. jsl/stack_special_forms.py — Special Forms for Stack
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#phase-4-integration" class="md-nav__link">
+    <span class="md-ellipsis">
+      Phase 4: Integration
+    </span>
+  </a>
+  
+    <nav class="md-nav" aria-label="Phase 4: Integration">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#8-jslrunnerpy-high-level-api" class="md-nav__link">
+    <span class="md-ellipsis">
+      8. jsl/runner.py — High-Level API
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#9-jslresourcespy-gas-and-resource-limits" class="md-nav__link">
+    <span class="md-ellipsis">
+      9. jsl/resources.py — Gas and Resource Limits
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#phase-5-testing" class="md-nav__link">
+    <span class="md-ellipsis">
+      Phase 5: Testing
+    </span>
+  </a>
+  
+    <nav class="md-nav" aria-label="Phase 5: Testing">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#10-teststest_unified_evaluatorspy-proving-equivalence" class="md-nav__link">
+    <span class="md-ellipsis">
+      10. tests/test_unified_evaluators.py — Proving Equivalence
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#11-teststest_cycle_serializationpy-edge-cases" class="md-nav__link">
+    <span class="md-ellipsis">
+      11. tests/test_cycle_serialization.py — Edge Cases
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#suggested-learning-projects" class="md-nav__link">
+    <span class="md-ellipsis">
+      Suggested Learning Projects
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#quick-reference-whats-where" class="md-nav__link">
+    <span class="md-ellipsis">
+      Quick Reference: What's Where
+    </span>
+  </a>
+  
+</li>
+      
+    </ul>
+  
+</nav>
+                  </div>
+                </div>
+              </div>
+            
+          
+          
+            <div class="md-content" data-md-component="content">
+              <article class="md-content__inner md-typeset">
+                
+                  
+
+
+
+<h1 id="source-code-reading-guide">Source Code Reading Guide<a class="headerlink" href="#source-code-reading-guide" title="Permanent link">&para;</a></h1>
+<p>This guide tells you <strong>what order to read the source files</strong> and <strong>what to look for</strong> in each one. The goal is to build up understanding progressively.</p>
+<h2 id="phase-1-core-language-start-here">Phase 1: Core Language (Start Here)<a class="headerlink" href="#phase-1-core-language-start-here" title="Permanent link">&para;</a></h2>
+<h3 id="1-jslcorepy-the-heart-of-the-interpreter">1. <code>jsl/core.py</code> — The Heart of the Interpreter<a class="headerlink" href="#1-jslcorepy-the-heart-of-the-interpreter" title="Permanent link">&para;</a></h3>
+<p><strong>Lines</strong>: ~500
+<strong>Time</strong>: 30-45 minutes
+<strong>Concepts</strong>: Environment, Closure, Evaluation, Special Forms</p>
+<p>This is the most important file. Read it in this order:</p>
+<h4 id="first-the-data-structures-lines-1-100">First: The Data Structures (lines 1-100)<a class="headerlink" href="#first-the-data-structures-lines-1-100" title="Permanent link">&para;</a></h4>
+<div class="highlight"><pre><span></span><code><a id="__codelineno-0-1" name="__codelineno-0-1" href="#__codelineno-0-1"></a><span class="k">class</span><span class="w"> </span><span class="nc">Env</span><span class="p">:</span>
+<a id="__codelineno-0-2" name="__codelineno-0-2" href="#__codelineno-0-2"></a><span class="w">    </span><span class="sd">&quot;&quot;&quot;Lexical environment as a linked list of binding dictionaries.&quot;&quot;&quot;</span>
+</code></pre></div>
+<p><strong>Look for</strong>:
+- How <code>Env.get()</code> walks the parent chain
+- How <code>Env.extend()</code> creates a new scope without mutating
+- The <code>_is_prelude</code> flag that marks the boundary between user and built-in code</p>
+<div class="highlight"><pre><span></span><code><a id="__codelineno-1-1" name="__codelineno-1-1" href="#__codelineno-1-1"></a><span class="nd">@dataclass</span>
+<a id="__codelineno-1-2" name="__codelineno-1-2" href="#__codelineno-1-2"></a><span class="k">class</span><span class="w"> </span><span class="nc">Closure</span><span class="p">:</span>
+<a id="__codelineno-1-3" name="__codelineno-1-3" href="#__codelineno-1-3"></a><span class="w">    </span><span class="sd">&quot;&quot;&quot;A function with its captured environment.&quot;&quot;&quot;</span>
+<a id="__codelineno-1-4" name="__codelineno-1-4" href="#__codelineno-1-4"></a>    <span class="n">params</span><span class="p">:</span> <span class="n">List</span><span class="p">[</span><span class="nb">str</span><span class="p">]</span>
+<a id="__codelineno-1-5" name="__codelineno-1-5" href="#__codelineno-1-5"></a>    <span class="n">body</span><span class="p">:</span> <span class="n">JSLExpression</span>
+<a id="__codelineno-1-6" name="__codelineno-1-6" href="#__codelineno-1-6"></a>    <span class="n">env</span><span class="p">:</span> <span class="n">Env</span>
+</code></pre></div>
+<p><strong>Look for</strong>:
+- A closure is just three things: parameters, body, environment
+- The <code>env</code> field is what makes closures "close over" their lexical scope</p>
+<h4 id="second-the-evaluator-lines-100-400">Second: The Evaluator (lines 100-400)<a class="headerlink" href="#second-the-evaluator-lines-100-400" title="Permanent link">&para;</a></h4>
+<div class="highlight"><pre><span></span><code><a id="__codelineno-2-1" name="__codelineno-2-1" href="#__codelineno-2-1"></a><span class="k">class</span><span class="w"> </span><span class="nc">Evaluator</span><span class="p">:</span>
+<a id="__codelineno-2-2" name="__codelineno-2-2" href="#__codelineno-2-2"></a>    <span class="k">def</span><span class="w"> </span><span class="nf">eval</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">expr</span><span class="p">,</span> <span class="n">env</span><span class="p">):</span>
+<a id="__codelineno-2-3" name="__codelineno-2-3" href="#__codelineno-2-3"></a>        <span class="c1"># The main evaluation logic</span>
+</code></pre></div>
+<p><strong>Look for</strong>:
+- The type dispatch: strings, numbers, lists, dicts each handled differently
+- String literals (<code>"@foo"</code>) vs variable lookup (<code>"foo"</code>)
+- Special form detection: <code>if</code>, <code>let</code>, <code>lambda</code>, <code>def</code>, <code>do</code>, etc.
+- Function application: how arguments are evaluated, then passed to the function</p>
+<p><strong>Key method</strong>: <code>eval()</code> is the core. Trace through it with a simple expression like <code>["+", 1, 2]</code>.</p>
+<h4 id="third-special-forms-scattered-throughout-eval">Third: Special Forms (scattered throughout eval)<a class="headerlink" href="#third-special-forms-scattered-throughout-eval" title="Permanent link">&para;</a></h4>
+<p>Each special form has custom evaluation rules:</p>
+<table>
+<thead>
+<tr>
+<th>Form</th>
+<th>Key Insight</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>if</code></td>
+<td>Only evaluates one branch (short-circuit)</td>
+</tr>
+<tr>
+<td><code>let</code></td>
+<td>Creates a new environment, evaluates body in it</td>
+</tr>
+<tr>
+<td><code>lambda</code></td>
+<td>Captures the current environment, returns a Closure</td>
+</tr>
+<tr>
+<td><code>def</code></td>
+<td>Mutates the current environment (one of few mutations)</td>
+</tr>
+<tr>
+<td><code>do</code></td>
+<td>Evaluates in order, returns last result</td>
+</tr>
+<tr>
+<td><code>quote</code></td>
+<td>Returns argument WITHOUT evaluating</td>
+</tr>
+<tr>
+<td><code>where</code></td>
+<td>Extends environment with item fields for each element</td>
+</tr>
+</tbody>
+</table>
+<h3 id="2-jslpreludepy-built-in-functions">2. <code>jsl/prelude.py</code> — Built-in Functions<a class="headerlink" href="#2-jslpreludepy-built-in-functions" title="Permanent link">&para;</a></h3>
+<p><strong>Lines</strong>: ~400
+<strong>Time</strong>: 15-20 minutes
+<strong>Concepts</strong>: Primitive Operations, Higher-Order Functions</p>
+<p>This file defines what functions are available by default: <code>+</code>, <code>-</code>, <code>map</code>, <code>filter</code>, <code>get-path</code>, etc.</p>
+<p><strong>Look for</strong>:
+- How Python functions become JSL functions
+- The <code>make_prelude()</code> function that creates the initial environment
+- Higher-order functions like <code>map</code> and <code>filter</code> that take closures as arguments
+- The variadic patterns (e.g., <code>+</code> takes any number of arguments)</p>
+<p><strong>Skim, don't study</strong>: This file is more catalog than concept. Know it exists, reference as needed.</p>
+<h3 id="3-jslsexppy-lisp-syntax-parser">3. <code>jsl/sexp.py</code> — Lisp Syntax Parser<a class="headerlink" href="#3-jslsexppy-lisp-syntax-parser" title="Permanent link">&para;</a></h3>
+<p><strong>Lines</strong>: ~150
+<strong>Time</strong>: 10 minutes
+<strong>Concepts</strong>: Parsing, Tokenization</p>
+<p>Converts <code>(+ 1 2 3)</code> to <code>["+", 1, 2, 3]</code>.</p>
+<p><strong>Look for</strong>:
+- The tokenizer: how <code>(</code>, <code>)</code>, strings, numbers are recognized
+- The recursive descent parser: how nested parentheses become nested arrays
+- The <code>@</code> prefix handling for string literals</p>
+<p><strong>Skip if</strong>: You're not interested in parsing. The JSON syntax doesn't need this.</p>
+<hr />
+<h2 id="phase-2-serialization">Phase 2: Serialization<a class="headerlink" href="#phase-2-serialization" title="Permanent link">&para;</a></h2>
+<h3 id="4-jslserializationpy-content-addressable-storage">4. <code>jsl/serialization.py</code> — Content-Addressable Storage<a class="headerlink" href="#4-jslserializationpy-content-addressable-storage" title="Permanent link">&para;</a></h3>
+<p><strong>Lines</strong>: ~250
+<strong>Time</strong>: 30-45 minutes
+<strong>Concepts</strong>: Hashing, Cycle Detection, Object Graphs</p>
+<p>This is the second most important file. It's where the "network-native" promise is fulfilled.</p>
+<p><strong>Read in this order</strong>:</p>
+<h4 id="the-serializer-class">The Serializer Class<a class="headerlink" href="#the-serializer-class" title="Permanent link">&para;</a></h4>
+<div class="highlight"><pre><span></span><code><a id="__codelineno-3-1" name="__codelineno-3-1" href="#__codelineno-3-1"></a><span class="k">class</span><span class="w"> </span><span class="nc">Serializer</span><span class="p">:</span>
+<a id="__codelineno-3-2" name="__codelineno-3-2" href="#__codelineno-3-2"></a>    <span class="k">def</span><span class="w"> </span><span class="fm">__init__</span><span class="p">(</span><span class="bp">self</span><span class="p">):</span>
+<a id="__codelineno-3-3" name="__codelineno-3-3" href="#__codelineno-3-3"></a>        <span class="bp">self</span><span class="o">.</span><span class="n">objects</span> <span class="o">=</span> <span class="p">{}</span>      <span class="c1"># hash -&gt; serialized object</span>
+<a id="__codelineno-3-4" name="__codelineno-3-4" href="#__codelineno-3-4"></a>        <span class="bp">self</span><span class="o">.</span><span class="n">computing</span> <span class="o">=</span> <span class="nb">set</span><span class="p">()</span> <span class="c1"># cycle detection</span>
+</code></pre></div>
+<p><strong>Look for</strong>:
+- How <code>_get_hash()</code> computes content hashes for closures and environments
+- The cycle detection: if we're already computing a hash for an object, emit a cycle marker
+- How the <code>objects</code> table stores each unique object once</p>
+<h4 id="cycle-handling">Cycle Handling<a class="headerlink" href="#cycle-handling" title="Permanent link">&para;</a></h4>
+<div class="highlight"><pre><span></span><code><a id="__codelineno-4-1" name="__codelineno-4-1" href="#__codelineno-4-1"></a><span class="k">if</span> <span class="n">env_id</span> <span class="ow">in</span> <span class="bp">self</span><span class="o">.</span><span class="n">computing</span><span class="p">:</span>
+<a id="__codelineno-4-2" name="__codelineno-4-2" href="#__codelineno-4-2"></a>    <span class="k">return</span> <span class="sa">f</span><span class="s2">&quot;cycle_</span><span class="si">{</span><span class="n">env_id</span><span class="si">:</span><span class="s2">x</span><span class="si">}</span><span class="s2">&quot;</span>  <span class="c1"># Cycle detected!</span>
+</code></pre></div>
+<p><strong>Look for</strong>:
+- Why we use the full object ID (not a counter) for cycle markers
+- How closures reference environments by hash: <code>{"__ref__": "abc123..."}</code>
+- The prelude boundary: we don't serialize built-in functions</p>
+<h4 id="deserialization">Deserialization<a class="headerlink" href="#deserialization" title="Permanent link">&para;</a></h4>
+<div class="highlight"><pre><span></span><code><a id="__codelineno-5-1" name="__codelineno-5-1" href="#__codelineno-5-1"></a><span class="k">class</span><span class="w"> </span><span class="nc">Deserializer</span><span class="p">:</span>
+<a id="__codelineno-5-2" name="__codelineno-5-2" href="#__codelineno-5-2"></a>    <span class="k">def</span><span class="w"> </span><span class="nf">deserialize</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">data</span><span class="p">,</span> <span class="n">prelude</span><span class="o">=</span><span class="kc">None</span><span class="p">):</span>
+</code></pre></div>
+<p><strong>Look for</strong>:
+- How the objects table is reconstructed
+- Cycle resolution: matching cycle markers to actual environments
+- How the prelude is reattached (it wasn't serialized)</p>
+<p><strong>The tricky part</strong>: Understanding why parent chains must be preserved (not flattened). Two closures might share a parent environment but have different local bindings.</p>
+<hr />
+<h2 id="phase-3-stack-based-evaluation">Phase 3: Stack-Based Evaluation<a class="headerlink" href="#phase-3-stack-based-evaluation" title="Permanent link">&para;</a></h2>
+<h3 id="5-jslcompilerpy-s-expression-to-jpn">5. <code>jsl/compiler.py</code> — S-expression to JPN<a class="headerlink" href="#5-jslcompilerpy-s-expression-to-jpn" title="Permanent link">&para;</a></h3>
+<p><strong>Lines</strong>: ~100
+<strong>Time</strong>: 15 minutes
+<strong>Concepts</strong>: Compilation, Postfix Notation</p>
+<p>Converts <code>["+", 2, 3]</code> to <code>[2, 3, 2, "+"]</code>.</p>
+<p><strong>Look for</strong>:
+- The recursive structure: compile operands, then emit operator
+- How arity is preserved (the <code>2</code> before <code>"+"</code>)
+- Special form compilation: <code>if</code>, <code>let</code>, <code>lambda</code> need special handling</p>
+<p><strong>The key insight</strong>: Postfix order means operands are on the stack when the operator executes.</p>
+<h3 id="6-jslstack_evaluatorpy-stack-machine">6. <code>jsl/stack_evaluator.py</code> — Stack Machine<a class="headerlink" href="#6-jslstack_evaluatorpy-stack-machine" title="Permanent link">&para;</a></h3>
+<p><strong>Lines</strong>: ~350
+<strong>Time</strong>: 30-45 minutes
+<strong>Concepts</strong>: Stack Machines, Resumable Computation</p>
+<p><strong>Look for</strong>:
+- The main loop: fetch instruction, execute, repeat
+- The value stack: operands pushed, results pushed back
+- How function calls work: pop closure and args, extend environment, evaluate body
+- The <code>eval_partial()</code> method: how to pause and resume</p>
+<h4 id="contrast-with-recursive-evaluator">Contrast with Recursive Evaluator<a class="headerlink" href="#contrast-with-recursive-evaluator" title="Permanent link">&para;</a></h4>
+<table>
+<thead>
+<tr>
+<th>Aspect</th>
+<th>Recursive</th>
+<th>Stack</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>State</td>
+<td>Python call stack (implicit)</td>
+<td>Value stack + PC (explicit)</td>
+</tr>
+<tr>
+<td>Resumable</td>
+<td>No</td>
+<td>Yes</td>
+</tr>
+<tr>
+<td>Closures</td>
+<td><code>Closure</code> class</td>
+<td>Dict (JSON-native)</td>
+</tr>
+<tr>
+<td>Simple?</td>
+<td>Yes</td>
+<td>More complex</td>
+</tr>
+</tbody>
+</table>
+<h3 id="7-jslstack_special_formspy-special-forms-for-stack">7. <code>jsl/stack_special_forms.py</code> — Special Forms for Stack<a class="headerlink" href="#7-jslstack_special_formspy-special-forms-for-stack" title="Permanent link">&para;</a></h3>
+<p><strong>Lines</strong>: ~200
+<strong>Time</strong>: 15 minutes
+<strong>Concepts</strong>: How Special Forms Work in Stack Context</p>
+<p>Special forms need custom handling because they don't follow normal evaluation rules.</p>
+<p><strong>Look for</strong>:
+- <code>detect_special_form()</code>: how the compiler knows to emit special markers
+- Each special form's stack-based implementation
+- Why <code>if</code> needs to skip over the branch not taken</p>
+<hr />
+<h2 id="phase-4-integration">Phase 4: Integration<a class="headerlink" href="#phase-4-integration" title="Permanent link">&para;</a></h2>
+<h3 id="8-jslrunnerpy-high-level-api">8. <code>jsl/runner.py</code> — High-Level API<a class="headerlink" href="#8-jslrunnerpy-high-level-api" title="Permanent link">&para;</a></h3>
+<p><strong>Lines</strong>: ~200
+<strong>Time</strong>: 10 minutes
+<strong>Concepts</strong>: API Design, Configuration</p>
+<p>The <code>JSLRunner</code> class ties everything together.</p>
+<p><strong>Look for</strong>:
+- How it chooses between recursive and stack evaluators
+- Environment management (prelude, definitions)
+- The fluent interface for building expressions</p>
+<h3 id="9-jslresourcespy-gas-and-resource-limits">9. <code>jsl/resources.py</code> — Gas and Resource Limits<a class="headerlink" href="#9-jslresourcespy-gas-and-resource-limits" title="Permanent link">&para;</a></h3>
+<p><strong>Lines</strong>: ~150
+<strong>Time</strong>: 10 minutes
+<strong>Concepts</strong>: Resource Management, Denial-of-Service Prevention</p>
+<p><strong>Look for</strong>:
+- How gas costs are assigned to operations
+- The <code>ResourceBudget</code> class and limit enforcement
+- Why this matters for distributed/untrusted code</p>
+<hr />
+<h2 id="phase-5-testing">Phase 5: Testing<a class="headerlink" href="#phase-5-testing" title="Permanent link">&para;</a></h2>
+<h3 id="10-teststest_unified_evaluatorspy-proving-equivalence">10. <code>tests/test_unified_evaluators.py</code> — Proving Equivalence<a class="headerlink" href="#10-teststest_unified_evaluatorspy-proving-equivalence" title="Permanent link">&para;</a></h3>
+<p><strong>Time</strong>: 15 minutes
+<strong>Concepts</strong>: Property Testing, Parameterized Tests</p>
+<p><strong>Look for</strong>:
+- The pytest parametrization that runs each test against both evaluators
+- The adapter pattern that gives both evaluators the same interface
+- How we ensure semantic equivalence</p>
+<h3 id="11-teststest_cycle_serializationpy-edge-cases">11. <code>tests/test_cycle_serialization.py</code> — Edge Cases<a class="headerlink" href="#11-teststest_cycle_serializationpy-edge-cases" title="Permanent link">&para;</a></h3>
+<p><strong>Time</strong>: 10 minutes
+<strong>Concepts</strong>: Cycle Handling, Corner Cases</p>
+<p><strong>Look for</strong>:
+- Recursive function serialization
+- Mutual recursion
+- Deeply nested environments</p>
+<hr />
+<h2 id="suggested-learning-projects">Suggested Learning Projects<a class="headerlink" href="#suggested-learning-projects" title="Permanent link">&para;</a></h2>
+<p>After reading the code, try these exercises:</p>
+<ol>
+<li><strong>Add a new built-in function</strong> to <code>prelude.py</code> (e.g., <code>str-upcase</code>)</li>
+<li><strong>Add a new special form</strong> (e.g., <code>unless</code> as sugar for <code>if not</code>)</li>
+<li><strong>Trace an evaluation by hand</strong> using the evaluation traces document</li>
+<li><strong>Write a test</strong> that runs against both evaluators</li>
+<li><strong>Serialize a recursive function</strong> and inspect the JSON output</li>
+<li><strong>Implement a tiny subset</strong> in another language (just <code>if</code>, <code>lambda</code>, <code>+</code>)</li>
+</ol>
+<hr />
+<h2 id="quick-reference-whats-where">Quick Reference: What's Where<a class="headerlink" href="#quick-reference-whats-where" title="Permanent link">&para;</a></h2>
+<table>
+<thead>
+<tr>
+<th>Concept</th>
+<th>File</th>
+<th>Key Function/Class</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Environments</td>
+<td><code>core.py</code></td>
+<td><code>Env</code> class</td>
+</tr>
+<tr>
+<td>Closures</td>
+<td><code>core.py</code></td>
+<td><code>Closure</code> class</td>
+</tr>
+<tr>
+<td>Evaluation</td>
+<td><code>core.py</code></td>
+<td><code>Evaluator.eval()</code></td>
+</tr>
+<tr>
+<td>Built-in functions</td>
+<td><code>prelude.py</code></td>
+<td><code>make_prelude()</code></td>
+</tr>
+<tr>
+<td>Serialization</td>
+<td><code>serialization.py</code></td>
+<td><code>Serializer.serialize()</code></td>
+</tr>
+<tr>
+<td>Cycle detection</td>
+<td><code>serialization.py</code></td>
+<td><code>computing</code> set in <code>_get_hash()</code></td>
+</tr>
+<tr>
+<td>Compilation</td>
+<td><code>compiler.py</code></td>
+<td><code>compile_to_postfix()</code></td>
+</tr>
+<tr>
+<td>Stack evaluation</td>
+<td><code>stack_evaluator.py</code></td>
+<td><code>StackEvaluator.eval()</code></td>
+</tr>
+<tr>
+<td>Special forms (stack)</td>
+<td><code>stack_special_forms.py</code></td>
+<td><code>SpecialFormEvaluator</code></td>
+</tr>
+<tr>
+<td>High-level API</td>
+<td><code>runner.py</code></td>
+<td><code>JSLRunner</code> class</td>
+</tr>
+<tr>
+<td>Resource limits</td>
+<td><code>resources.py</code></td>
+<td><code>ResourceBudget</code> class</td>
+</tr>
+</tbody>
+</table>
+
+
+
+
+
+
+
+
+
+
+
+
+                
+              </article>
+            </div>
+          
+          
+<script>var target=document.getElementById(location.hash.slice(1));target&&target.name&&(target.checked=target.name.startsWith("__tabbed_"))</script>
+        </div>
+        
+      </main>
+      
+        <footer class="md-footer">
+  
+  <div class="md-footer-meta md-typeset">
+    <div class="md-footer-meta__inner md-grid">
+      <div class="md-copyright">
+  
+  
+    Made with
+    <a href="https://squidfunk.github.io/mkdocs-material/" target="_blank" rel="noopener">
+      Material for MkDocs
+    </a>
+  
+</div>
+      
+    </div>
+  </div>
+</footer>
+      
+    </div>
+    <div class="md-dialog" data-md-component="dialog">
+      <div class="md-dialog__inner md-typeset"></div>
+    </div>
+    
+    
+    
+      
+      <script id="__config" type="application/json">{"base": "../..", "features": ["navigation.tabs", "navigation.sections", "navigation.expand", "toc.follow", "search.suggest", "search.highlight", "content.code.copy"], "search": "../../assets/javascripts/workers/search.973d3a69.min.js", "tags": null, "translations": {"clipboard.copied": "Copied to clipboard", "clipboard.copy": "Copy to clipboard", "search.result.more.one": "1 more on this page", "search.result.more.other": "# more on this page", "search.result.none": "No matching documents", "search.result.one": "1 matching document", "search.result.other": "# matching documents", "search.result.placeholder": "Type to start searching", "search.result.term.missing": "Missing", "select.version": "Select version"}, "version": null}</script>
+    
+    
+      <script src="../../assets/javascripts/bundle.f55a23d4.min.js"></script>
+      
+    
+  </body>
+</html>
